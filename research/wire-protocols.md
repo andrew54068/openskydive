@@ -10,6 +10,9 @@ Lanes:
 2. `claude -p --input-format stream-json --output-format stream-json --include-partial-messages` (Claude plan), §2.
 3. `agy` (Google Antigravity CLI): `--input-format stream-json --output-format stream-json` and `agy acp`, §3.
 
+`docs/provider-matrix.md` on `main` (added in parallel by the local Mac agent) records flags probed against the real
+binaries on the Mac. Where it and this file overlap they agree; where it adds probed facts this file cites it as `PM`.
+
 Then: environment lockdown for all lanes (§4), the line-assembly contract that turns each lane's text stream into
 OpenSkydive action lines (§5), the shared supervisor state machine (§6), and what is not confirmed (§7).
 
@@ -245,7 +248,8 @@ claude -p --input-format stream-json --output-format stream-json --verbose --inc
   --tools ""                         # no built-in tools (CC cli-reference)
   --disallowedTools "mcp__*"         # --tools does not cover MCP tools (CC cli-reference)
   --strict-mcp-config --mcp-config '{"mcpServers":{}}'   # ignore .mcp.json / ~/.claude.json servers
-  --setting-sources user             # (inferred) do not load project/local settings or hooks from cwd
+  --setting-sources ""               # load no user/project/local settings or hooks (PM §2, probed on the Mac)
+  --disable-slash-commands --no-chrome   # PM §2, probed on the Mac
   --permission-mode dontAsk          # deny anything that would prompt (CC headless)
   --no-session-persistence           # print mode only (CC cli-reference)
 ```
@@ -351,7 +355,9 @@ values above are illustrative and the exact placement of `conversation_id` in `i
 
 Hard limits that shape OpenSkydive's design:
 
-1. **Text-only input.** "Only `text` content blocks are supported"; a non-text block exits 1. A screenshot cannot be
+1. **Text-only input.** "Only `text` content blocks are supported"; a non-text block exits 1. Confirmed on the Mac
+   binary: `stream input content block type "image" is not supported (only "text")` (PM §2, §3.1). PM also shows the
+   array form `{"event":"user","message":{"role":"user","content":[{"type":"text","text":"..."}]}}` is accepted. A screenshot cannot be
    sent over agy stream-json. Use it for AX-text-only planning (the AX delta + SoM labels as text) or use
    `agy acp` (§3.2) when an image is needed.
 2. **No in-stream interrupt.** `control_request`/`control_response` → `ERROR` result, session ends, exit `2`. Cancel
@@ -364,7 +370,8 @@ Hard limits that shape OpenSkydive's design:
 
 ### 3.2 `agy acp` (Agent Client Protocol v1 over stdio)
 
-`agy acp` "starts an ACP server that talks JSON-RPC over `stdin` and `stdout`" (`AG acp`), protocol version 1.
+`agy acp` "starts an ACP server that talks JSON-RPC over `stdin` and `stdout`" (`AG acp`), protocol version 1. PM
+launches it as `agy acp --stdio --include-default-customizations=false` on the Mac.
 Flags: `--sandbox`, `--disable-telemetry`, `--process-per-session`, `--log-file`, `--add-dir`, `--agent`,
 `--dangerously-skip-permissions` (never pass this). Framing is JSON-RPC 2.0 **with** `"jsonrpc":"2.0"`, one message
 per line (ACP).
@@ -505,9 +512,9 @@ deadlock the child, which OS avoids only by ignoring stderr); writes to stdin ne
 - Codex: the full `initialize` result, `item.id`/`itemId` field names in item notifications, the exact `turn.status`
   after `turn/interrupt`, the `account.type` string for API-key login, and v1 approval params. Neither client reads
   them; the mock may choose values within these shapes.
-- Claude: the `apiKeySource` value for a claude.ai subscription login (expected `"oauth"`), and whether
-  `--setting-sources` accepts an empty list.
-- agy: everything in §3 comes from the Antigravity docs as rendered by the fetch tool (the site refused direct
-  downloads from this environment). The `agy` binary was not run here. Before the Mac runtime depends on it, capture
+- Claude: the `apiKeySource` value for a claude.ai subscription login (expected `"oauth"`).
+- agy: §3 comes from the Antigravity docs as rendered by the fetch tool (the site refused direct downloads from this
+  environment), cross-checked with PM's probes (image rejection on stream-json, `agy acp --stdio`,
+  `--include-default-customizations=false`). The `agy` binary was not run here. Before the Mac runtime depends on it, capture
   one real session of each mode with a non-sensitive prompt and diff it against this section.
 - Model slugs (`gemini-4-hydrogen`, `claude-sonnet-5-5`, `gpt-6.3-astra`) in examples are illustrative.
