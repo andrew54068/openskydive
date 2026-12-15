@@ -1,29 +1,62 @@
 {
-  "description": "Mid-utterance screen flip. The user says 'click the checkout button' while frame A is on screen; the page re-renders (frame B, new Set-of-Marks ids) before the planner finishes streaming. The planner must abandon frame A and ground on frame B. A client must never dispatch a line whose frame_id is not the latest frame.",
+  "description": "Mid-utterance screen flip. The user says 'click the checkout button' while frame A is on screen; the page re-renders (frame B, new Set-of-Marks ids) before the planner finishes streaming. The runtime cancels the stale turn (agy -p: kill the process and ask a fresh one, since agy stream-json has no in-stream interrupt; agy acp: session/cancel; claude: control_request interrupt; codex: turn/interrupt) and asks again with frame B. A client must never dispatch a line grounded on a frame that is no longer the latest.",
   "utterance": "click the checkout button",
   "frames": [
     {
       "frame_id": "frame-A",
       "elements": [
-        ["a1", "AXButton", "Back"],
-        ["a2", "AXButton", "Checkout"],
-        ["a3", "AXLink", "Help"]
+        [
+          "a1",
+          "AXButton",
+          "Back"
+        ],
+        [
+          "a2",
+          "AXButton",
+          "Checkout"
+        ],
+        [
+          "a3",
+          "AXLink",
+          "Help"
+        ]
       ],
-      "expected_planner_lines": ["click #a2", "done \"clicked\""]
+      "expected_planner_lines": [
+        "click #a2",
+        "done \"clicked\""
+      ]
     },
     {
       "frame_id": "frame-B",
       "elements": [
-        ["b1", "AXStaticText", "Your cart"],
-        ["b7", "AXButton", "Checkout"],
-        ["b9", "AXButton", "Continue shopping"]
+        [
+          "b1",
+          "AXStaticText",
+          "Your cart"
+        ],
+        [
+          "b7",
+          "AXButton",
+          "Checkout"
+        ],
+        [
+          "b9",
+          "AXButton",
+          "Continue shopping"
+        ]
       ],
-      "expected_planner_lines": ["click #b7", "done \"clicked\""]
+      "expected_planner_lines": [
+        "click #b7",
+        "done \"clicked\""
+      ]
     }
   ],
   "expected": {
-    "stale_result": {"type": "result", "subtype": "error_during_execution", "is_error": true, "stop_reason": "superseded", "frame_id": "frame-A", "superseded_by_frame_id": "frame-B"},
-    "fresh_result": {"type": "result", "subtype": "success", "is_error": false, "frame_id": "frame-B", "result": "click #b7\ndone \"clicked\"\n"},
-    "arbiter_verdict_for_fresh_lines": ["confirm \"spends money\" :: click #b7", "allow"]
+    "fresh_response": "click #b7\ndone \"clicked\"\n",
+    "stale_stop_reason_acp": "cancelled",
+    "arbiter_verdict_for_fresh_lines": [
+      "confirm \"spends money\" :: click #b7",
+      "allow"
+    ]
   }
 }
