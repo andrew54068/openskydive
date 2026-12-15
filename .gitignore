@@ -1,0 +1,40 @@
+# macOS
+.DS_Store
+*.dSYM.zip
+*.dSYM
+
+# Build & Packaging
+dist/
+build/
+.build/
+*.app/
+*.dmg
+*.pkg
+
+# SwiftPM / Xcode
+.swiftpm/
+xcuserdata/
+DerivedData/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / TypeScript
+node_modules/
+npm-debug.log*
+
+# Secrets & Local Runtime State (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.openskydive-local/
+/tmp/
