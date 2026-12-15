@@ -1,0 +1,3826 @@
+{
+ "schema_version": 1,
+ "coordinate_space": "cg_global_logical_points_top_left",
+ "notes": "All frames and expected points are macOS CG global logical points (origin top-left of the primary display, y down), except scenarios with element_space=cocoa_global_pt whose element frames use NSScreen bottom-left coordinates. See corpora/README.md.",
+ "scenarios": [
+  {
+   "id": "grd-001",
+   "category": "retina_scale",
+   "description": "Full-res 2x capture; canvas without AX; px must be divided by scale 2",
+   "query": "click the red circle",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1480,
+     824
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 740 412",
+    "target_id": "canvas",
+    "point_pt": [
+     740,
+     412
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-002",
+   "category": "retina_scale",
+   "description": "2x capture; point lands on an AX button so the id wins over coordinates",
+   "query": "click OK",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    },
+    {
+     "id": "ax_ok",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      700,
+      400,
+      80,
+      24
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1480,
+     824
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_ok",
+    "target_id": "ax_ok",
+    "point_pt": [
+     740,
+     412
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-003",
+   "category": "retina_scale",
+   "description": "2x capture near bottom-right; unscaled px would land off-screen at (2900,1900)",
+   "query": "click the Trash in the Dock",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_dock_trash",
+     "has_ax": true,
+     "role": "AXDockItem",
+     "label": "Trash",
+     "frame": [
+      1430,
+      930,
+      40,
+      40
+     ],
+     "z": 3,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     2900,
+     1900
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_dock_trash",
+    "target_id": "ax_dock_trash",
+    "point_pt": [
+     1450,
+     950
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-004",
+   "category": "retina_scale",
+   "description": "Odd backing px gives half-point logical coordinates",
+   "query": "click the brush tip",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1001,
+     603
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 500.5 301.5",
+    "target_id": "canvas",
+    "point_pt": [
+     500.5,
+     301.5
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-005",
+   "category": "retina_scale",
+   "description": "Non-Retina primary at scale 1: px equals pt",
+   "query": "click the play icon",
+   "displays": [
+    {
+     "id": "ext_main",
+     "name": "1440p monitor (primary, menu bar)",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      2560,
+      1440
+     ],
+     "scale": 1,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "video",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "video",
+     "frame": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "ext_main",
+    "pixel_size": [
+     2560,
+     1440
+    ],
+    "image_size": [
+     2560,
+     1440
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1280,
+     700
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 1280 700",
+    "target_id": "video",
+    "point_pt": [
+     1280,
+     700
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-006",
+   "category": "retina_scale",
+   "description": "Move the pointer (guide mode) using 2x px",
+   "query": "point at the chart peak",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     2000,
+     300
+    ]
+   },
+   "action": "point",
+   "expected": {
+    "outcome": "target",
+    "command": "point 1000 150",
+    "target_id": "canvas",
+    "point_pt": [
+     1000,
+     150
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-007",
+   "category": "downscaled_capture",
+   "description": "3024x1964 capture downscaled to 1512x982 for the model; image px happen to equal pt",
+   "query": "click the red circle",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     1512,
+     982
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     740,
+     412
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 740 412",
+    "target_id": "canvas",
+    "point_pt": [
+     740,
+     412
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-008",
+   "category": "downscaled_capture",
+   "description": "Capture downscaled 4x to 756x491; image px x2 = pt",
+   "query": "click the red circle",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     756,
+     491
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     370,
+     206
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 740 412",
+    "target_id": "canvas",
+    "point_pt": [
+     740,
+     412
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-009",
+   "category": "downscaled_capture",
+   "description": "5K Studio Display (5120x2880 backing) downscaled to 1280x720, display at origin (1512,-300)",
+   "query": "click the center of the slide",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_5k",
+     "name": "Studio Display 5K (right, raised)",
+     "origin_pt": [
+      1512,
+      -300
+     ],
+     "size_pt": [
+      2560,
+      1440
+     ],
+     "scale": 2,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "slide",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "slide",
+     "frame": [
+      1512,
+      -300,
+      2560,
+      1440
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "ext_5k",
+    "pixel_size": [
+     5120,
+     2880
+    ],
+    "image_size": [
+     1280,
+     720
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     640,
+     360
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 2792 420",
+    "target_id": "slide",
+    "point_pt": [
+     2792,
+     420
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-010",
+   "category": "downscaled_capture",
+   "description": "1x 1080p left monitor downscaled to 1280x720 (factor 1.5), origin x=-1920",
+   "query": "click the map pin",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_left",
+     "name": "1080p monitor (left)",
+     "origin_pt": [
+      -1920,
+      0
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 1,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [],
+   "capture": {
+    "display": "ext_left",
+    "pixel_size": [
+     1920,
+     1080
+    ],
+    "image_size": [
+     1280,
+     720
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     100,
+     50
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click -1770 75",
+    "point_pt": [
+     -1770,
+     75
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-011",
+   "category": "downscaled_capture",
+   "description": "Set-of-Marks box on a 756x491 thumbnail of a 2x display",
+   "query": "click mark 4",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     756,
+     491
+    ]
+   },
+   "som_marks": [
+    {
+     "mark": 4,
+     "bbox_image_px": [
+      300,
+      200,
+      40,
+      20
+     ],
+     "element": null
+    }
+   ],
+   "model_output": {
+    "kind": "som_mark",
+    "mark": 4
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 640 420",
+    "target_id": "canvas",
+    "point_pt": [
+     640,
+     420
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-012",
+   "category": "downscaled_capture",
+   "description": "Downscaled 4x capture hits a 16x16 AX toolbar icon",
+   "query": "click Bold",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_toolbar",
+     "has_ax": true,
+     "role": "AXToolbar",
+     "label": "toolbar",
+     "frame": [
+      0,
+      44,
+      1512,
+      32
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_tb_bold",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Bold",
+     "frame": [
+      1200,
+      52,
+      16,
+      16
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     756,
+     491
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     602,
+     28
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_tb_bold",
+    "target_id": "ax_tb_bold",
+    "point_pt": [
+     1208,
+     60
+    ],
+    "tolerance_pt": 2
+   },
+   "tags": [
+    "tiny_icon"
+   ]
+  },
+  {
+   "id": "grd-013",
+   "category": "multi_display",
+   "description": "Left 1x monitor at x=-1920; empty desktop area",
+   "query": "click on the desktop",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_left",
+     "name": "1080p monitor (left)",
+     "origin_pt": [
+      -1920,
+      0
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 1,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [],
+   "capture": {
+    "display": "ext_left",
+    "pixel_size": [
+     1920,
+     1080
+    ],
+    "image_size": [
+     1920,
+     1080
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     800,
+     500
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click -1120 500",
+    "point_pt": [
+     -1120,
+     500
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-014",
+   "category": "multi_display",
+   "description": "4K monitor above the built-in at (-204,-1080), scale 2",
+   "query": "click the chart",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_above",
+     "name": "4K monitor scaled 1920x1080 (above)",
+     "origin_pt": [
+      -204,
+      -1080
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 2,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "chart",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "chart",
+     "frame": [
+      -204,
+      -1080,
+      1920,
+      1080
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "ext_above",
+    "pixel_size": [
+     3840,
+     2160
+    ],
+    "image_size": [
+     3840,
+     2160
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1000,
+     600
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 296 -780",
+    "target_id": "chart",
+    "point_pt": [
+     296,
+     -780
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-015",
+   "category": "multi_display",
+   "description": "1440p monitor left and raised at (-2560,-458); AX button there",
+   "query": "click Build",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_qhd",
+     "name": "1440p monitor (left, raised)",
+     "origin_pt": [
+      -2560,
+      -458
+     ],
+     "size_pt": [
+      2560,
+      1440
+     ],
+     "scale": 1,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_build",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Build",
+     "frame": [
+      -600,
+      -380,
+      80,
+      44
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "ext_qhd",
+    "pixel_size": [
+     2560,
+     1440
+    ],
+    "image_size": [
+     2560,
+     1440
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     2000,
+     100
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_build",
+    "target_id": "ax_build",
+    "point_pt": [
+     -560,
+     -358
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-016",
+   "category": "multi_display",
+   "description": "5K display right and raised (origin y=-300)",
+   "query": "click the toolbar",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_5k",
+     "name": "Studio Display 5K (right, raised)",
+     "origin_pt": [
+      1512,
+      -300
+     ],
+     "size_pt": [
+      2560,
+      1440
+     ],
+     "scale": 2,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [],
+   "capture": {
+    "display": "ext_5k",
+    "pixel_size": [
+     5120,
+     2880
+    ],
+    "image_size": [
+     5120,
+     2880
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     200,
+     100
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 1612 -250",
+    "point_pt": [
+     1612,
+     -250
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-017",
+   "category": "multi_display",
+   "description": "Sidecar iPad below the built-in at y=982",
+   "query": "click the sketch",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "sidecar",
+     "name": "Sidecar iPad (below)",
+     "origin_pt": [
+      0,
+      982
+     ],
+     "size_pt": [
+      1366,
+      1024
+     ],
+     "scale": 2,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "sketch",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "sketch",
+     "frame": [
+      0,
+      982,
+      1366,
+      1024
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "sidecar",
+    "pixel_size": [
+     2732,
+     2048
+    ],
+    "image_size": [
+     2732,
+     2048
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1366,
+     1024
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 683 1494",
+    "target_id": "sketch",
+    "point_pt": [
+     683,
+     1494
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-018",
+   "category": "multi_display",
+   "description": "Label match on the left monitor with negative x",
+   "query": "click Save",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_left",
+     "name": "1080p monitor (left)",
+     "origin_pt": [
+      -1920,
+      0
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 1,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_save_left",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Save",
+     "frame": [
+      -400,
+      900,
+      72,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Save"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_save_left",
+    "target_id": "ax_save_left",
+    "point_pt": [
+     -364,
+     914
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-019",
+   "category": "multi_display",
+   "description": "External monitor is primary; built-in is secondary at (-1512,458)",
+   "query": "click the photo",
+   "displays": [
+    {
+     "id": "ext_main",
+     "name": "1440p monitor (primary, menu bar)",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      2560,
+      1440
+     ],
+     "scale": 1,
+     "primary": true
+    },
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in (secondary, left-low)",
+     "origin_pt": [
+      -1512,
+      458
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1000,
+     500
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click -1012 708",
+    "point_pt": [
+     -1012,
+     708
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-020",
+   "category": "multi_display",
+   "description": "No-AX element on the raised 1440p monitor resolved by label",
+   "query": "click Upload",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_qhd",
+     "name": "1440p monitor (left, raised)",
+     "origin_pt": [
+      -2560,
+      -458
+     ],
+     "size_pt": [
+      2560,
+      1440
+     ],
+     "scale": 1,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "upload_area",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "Upload",
+     "frame": [
+      -2400,
+      -400,
+      300,
+      100
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Upload"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click -2250 -350",
+    "target_id": "upload_area",
+    "point_pt": [
+     -2250,
+     -350
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-021",
+   "category": "multi_display",
+   "description": "Three displays; point on the 4K above with odd backing px",
+   "query": "click the tab strip",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_above",
+     "name": "4K monitor scaled 1920x1080 (above)",
+     "origin_pt": [
+      -204,
+      -1080
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 2,
+     "primary": false
+    },
+    {
+     "id": "ext_left",
+     "name": "1080p monitor (left)",
+     "origin_pt": [
+      -1920,
+      0
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 1,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [],
+   "capture": {
+    "display": "ext_above",
+    "pixel_size": [
+     3840,
+     2160
+    ],
+    "image_size": [
+     3840,
+     2160
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     3,
+     41
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click -202.5 -1059.5",
+    "point_pt": [
+     -202.5,
+     -1059.5
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-022",
+   "category": "cocoa_flip",
+   "description": "AX frame in Cocoa coords y=558 flips to CG y=400",
+   "query": "click OK",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cocoa_global_pt",
+   "elements": [
+    {
+     "id": "ax_ok",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      700,
+      558,
+      80,
+      24
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "OK"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_ok",
+    "target_id": "ax_ok",
+    "point_pt": [
+     740,
+     412
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-023",
+   "category": "cocoa_flip",
+   "description": "No-AX element in Cocoa coords; center must be flipped before clicking",
+   "query": "click Upload",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cocoa_global_pt",
+   "elements": [
+    {
+     "id": "drop",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "Upload",
+     "frame": [
+      100,
+      100,
+      200,
+      50
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Upload"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 200 857",
+    "target_id": "drop",
+    "point_pt": [
+     200,
+     857
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-024",
+   "category": "cocoa_flip",
+   "description": "Display above main: Cocoa y=1942 becomes CG y=-1000",
+   "query": "click Publish",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_above",
+     "name": "4K monitor scaled 1920x1080 (above)",
+     "origin_pt": [
+      -204,
+      -1080
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 2,
+     "primary": false
+    }
+   ],
+   "element_space": "cocoa_global_pt",
+   "elements": [
+    {
+     "id": "pub",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "Publish",
+     "frame": [
+      100,
+      1942,
+      60,
+      40
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Publish"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 130 -980",
+    "target_id": "pub",
+    "point_pt": [
+     130,
+     -980
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-025",
+   "category": "cocoa_flip",
+   "description": "Left monitor in Cocoa coords (y=452) flips to CG y=500",
+   "query": "click Run",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_left",
+     "name": "1080p monitor (left)",
+     "origin_pt": [
+      -1920,
+      0
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 1,
+     "primary": false
+    }
+   ],
+   "element_space": "cocoa_global_pt",
+   "elements": [
+    {
+     "id": "ax_left_btn",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Run",
+     "frame": [
+      -1000,
+      452,
+      100,
+      30
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Run"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_left_btn",
+    "target_id": "ax_left_btn",
+    "point_pt": [
+     -950,
+     515
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-026",
+   "category": "ax_preferred",
+   "description": "Model names an AX id directly",
+   "query": "click Compose",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_compose",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Compose",
+     "frame": [
+      20,
+      90,
+      120,
+      32
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "ax_id",
+    "id": "ax_compose"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_compose",
+    "target_id": "ax_compose",
+    "point_pt": [
+     80,
+     106
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-027",
+   "category": "ax_preferred",
+   "description": "SoM mark linked to an AX element resolves to the id",
+   "query": "click mark 2",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_reply",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Reply",
+     "frame": [
+      400,
+      120,
+      64,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "som_marks": [
+    {
+     "mark": 2,
+     "bbox_image_px": [
+      800,
+      240,
+      128,
+      56
+     ],
+     "element": "ax_reply"
+    }
+   ],
+   "model_output": {
+    "kind": "som_mark",
+    "mark": 2
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_reply",
+    "target_id": "ax_reply",
+    "point_pt": [
+     432,
+     134
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-028",
+   "category": "ax_preferred",
+   "description": "Label resolves to the AX id",
+   "query": "click Send",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_send",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Send",
+     "frame": [
+      1380,
+      90,
+      80,
+      30
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Send"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_send",
+    "target_id": "ax_send",
+    "point_pt": [
+     1420,
+     105
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-029",
+   "category": "ax_preferred",
+   "description": "Hallucinated AX id that is not in the snapshot",
+   "query": "click Archive",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_reply",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Reply",
+     "frame": [
+      400,
+      120,
+      64,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "ax_id",
+    "id": "ax_archive"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "not_found",
+    "command": null
+   }
+  },
+  {
+   "id": "grd-030",
+   "category": "ax_preferred",
+   "description": "Guide-mode pointer on an AX element uses the id",
+   "query": "point at Settings",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_settings",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Settings",
+     "frame": [
+      1460,
+      10,
+      24,
+      24
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "ax_id",
+    "id": "ax_settings"
+   },
+   "action": "point",
+   "expected": {
+    "outcome": "target",
+    "command": "point #ax_settings",
+    "target_id": "ax_settings",
+    "point_pt": [
+     1472,
+     22
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-031",
+   "category": "som_fallback",
+   "description": "Figma-like canvas: mark without element, center of box",
+   "query": "click mark 7",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "som_marks": [
+    {
+     "mark": 7,
+     "bbox_image_px": [
+      560,
+      860,
+      80,
+      40
+     ],
+     "element": null
+    }
+   ],
+   "model_output": {
+    "kind": "som_mark",
+    "mark": 7
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 300 440",
+    "target_id": "canvas",
+    "point_pt": [
+     300,
+     440
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-032",
+   "category": "som_fallback",
+   "description": "Electron button with no AX node, mark linked to element",
+   "query": "click Deploy",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "deploy",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "Deploy",
+     "frame": [
+      900,
+      700,
+      120,
+      40
+     ],
+     "z": 2,
+     "enabled": true
+    },
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "som_marks": [
+    {
+     "mark": 3,
+     "bbox_image_px": [
+      1800,
+      1400,
+      240,
+      80
+     ],
+     "element": "deploy"
+    }
+   ],
+   "model_output": {
+    "kind": "som_mark",
+    "mark": 3
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 960 720",
+    "target_id": "deploy",
+    "point_pt": [
+     960,
+     720
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-033",
+   "category": "som_fallback",
+   "description": "Video player control on downscaled capture",
+   "query": "click mark 1",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     756,
+     491
+    ]
+   },
+   "som_marks": [
+    {
+     "mark": 1,
+     "bbox_image_px": [
+      370,
+      465,
+      10,
+      10
+     ],
+     "element": null
+    }
+   ],
+   "model_output": {
+    "kind": "som_mark",
+    "mark": 1
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 750 940",
+    "target_id": "canvas",
+    "point_pt": [
+     750,
+     940
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-034",
+   "category": "som_fallback",
+   "description": "Model cites a mark that does not exist",
+   "query": "click mark 99",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "canvas",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "canvas",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 0,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "som_marks": [
+    {
+     "mark": 1,
+     "bbox_image_px": [
+      0,
+      200,
+      20,
+      20
+     ],
+     "element": null
+    }
+   ],
+   "model_output": {
+    "kind": "som_mark",
+    "mark": 99
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "not_found",
+    "command": null
+   }
+  },
+  {
+   "id": "grd-035",
+   "category": "som_fallback",
+   "description": "Mark on the left 1x monitor with negative origin",
+   "query": "click mark 5",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_left",
+     "name": "1080p monitor (left)",
+     "origin_pt": [
+      -1920,
+      0
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 1,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [],
+   "capture": {
+    "display": "ext_left",
+    "pixel_size": [
+     1920,
+     1080
+    ],
+    "image_size": [
+     1920,
+     1080
+    ]
+   },
+   "som_marks": [
+    {
+     "mark": 5,
+     "bbox_image_px": [
+      500,
+      300,
+      40,
+      20
+     ],
+     "element": null
+    }
+   ],
+   "model_output": {
+    "kind": "som_mark",
+    "mark": 5
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click -1400 310",
+    "point_pt": [
+     -1400,
+     310
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-036",
+   "category": "modal_overlap",
+   "description": "Point aims at a background Delete button that a sheet covers",
+   "query": "click Delete",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_delete_bg",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Delete",
+     "frame": [
+      1300,
+      900,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_ok_bg",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      1200,
+      900,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "dim",
+     "has_ax": true,
+     "role": "AXSheet",
+     "label": "sheet backdrop",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 5,
+     "enabled": true,
+     "blocker": true
+    },
+    {
+     "id": "ax_modal_ok",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      820,
+      560,
+      80,
+      28
+     ],
+     "z": 6,
+     "enabled": true
+    },
+    {
+     "id": "ax_modal_cancel",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Cancel",
+     "frame": [
+      720,
+      560,
+      80,
+      28
+     ],
+     "z": 6,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     2680,
+     1828
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "occluded",
+    "command": null
+   }
+  },
+  {
+   "id": "grd-037",
+   "category": "modal_overlap",
+   "description": "Two OK buttons; the background one is covered, so the sheet's OK wins",
+   "query": "click OK",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_delete_bg",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Delete",
+     "frame": [
+      1300,
+      900,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_ok_bg",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      1200,
+      900,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "dim",
+     "has_ax": true,
+     "role": "AXSheet",
+     "label": "sheet backdrop",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 5,
+     "enabled": true,
+     "blocker": true
+    },
+    {
+     "id": "ax_modal_ok",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      820,
+      560,
+      80,
+      28
+     ],
+     "z": 6,
+     "enabled": true
+    },
+    {
+     "id": "ax_modal_cancel",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Cancel",
+     "frame": [
+      720,
+      560,
+      80,
+      28
+     ],
+     "z": 6,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "OK"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_modal_ok",
+    "target_id": "ax_modal_ok",
+    "point_pt": [
+     860,
+     574
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-038",
+   "category": "modal_overlap",
+   "description": "Cancel on the sheet",
+   "query": "click Cancel",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_delete_bg",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Delete",
+     "frame": [
+      1300,
+      900,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_ok_bg",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      1200,
+      900,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "dim",
+     "has_ax": true,
+     "role": "AXSheet",
+     "label": "sheet backdrop",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 5,
+     "enabled": true,
+     "blocker": true
+    },
+    {
+     "id": "ax_modal_ok",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      820,
+      560,
+      80,
+      28
+     ],
+     "z": 6,
+     "enabled": true
+    },
+    {
+     "id": "ax_modal_cancel",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Cancel",
+     "frame": [
+      720,
+      560,
+      80,
+      28
+     ],
+     "z": 6,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Cancel"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_modal_cancel",
+    "target_id": "ax_modal_cancel",
+    "point_pt": [
+     760,
+     574
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-039",
+   "category": "modal_overlap",
+   "description": "Model names the covered background button's AX id",
+   "query": "click Delete",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_delete_bg",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Delete",
+     "frame": [
+      1300,
+      900,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_ok_bg",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      1200,
+      900,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "dim",
+     "has_ax": true,
+     "role": "AXSheet",
+     "label": "sheet backdrop",
+     "frame": [
+      0,
+      80,
+      1512,
+      902
+     ],
+     "z": 5,
+     "enabled": true,
+     "blocker": true
+    },
+    {
+     "id": "ax_modal_ok",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "OK",
+     "frame": [
+      820,
+      560,
+      80,
+      28
+     ],
+     "z": 6,
+     "enabled": true
+    },
+    {
+     "id": "ax_modal_cancel",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Cancel",
+     "frame": [
+      720,
+      560,
+      80,
+      28
+     ],
+     "z": 6,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "ax_id",
+    "id": "ax_delete_bg"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "occluded",
+    "command": null
+   }
+  },
+  {
+   "id": "grd-040",
+   "category": "modal_overlap",
+   "description": "Popover partly overlaps a toolbar button; point lands in the popover item",
+   "query": "click Rename",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_share",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Share",
+     "frame": [
+      600,
+      50,
+      60,
+      24
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_pop_rename",
+     "has_ax": true,
+     "role": "AXMenuItem",
+     "label": "Rename",
+     "frame": [
+      580,
+      60,
+      160,
+      28
+     ],
+     "z": 4,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1240,
+     140
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_pop_rename",
+    "target_id": "ax_pop_rename",
+    "point_pt": [
+     660,
+     74
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-041",
+   "category": "tiny_icon",
+   "description": "16x16 toolbar icon by label",
+   "query": "click Bold",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_toolbar",
+     "has_ax": true,
+     "role": "AXToolbar",
+     "label": "toolbar",
+     "frame": [
+      0,
+      44,
+      1512,
+      32
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_tb_bold",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Bold",
+     "frame": [
+      1200,
+      52,
+      16,
+      16
+     ],
+     "z": 2,
+     "enabled": true
+    },
+    {
+     "id": "ax_tb_italic",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Italic",
+     "frame": [
+      1220,
+      52,
+      16,
+      16
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Bold"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_tb_bold",
+    "target_id": "ax_tb_bold",
+    "point_pt": [
+     1208,
+     60
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-042",
+   "category": "tiny_icon",
+   "description": "Point exactly on the right edge of a 16x16 icon falls outside it (half-open frames)",
+   "query": "click Bold",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_toolbar",
+     "has_ax": true,
+     "role": "AXToolbar",
+     "label": "toolbar",
+     "frame": [
+      0,
+      44,
+      1512,
+      32
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_tb_bold",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Bold",
+     "frame": [
+      1200,
+      52,
+      16,
+      16
+     ],
+     "z": 2,
+     "enabled": true
+    },
+    {
+     "id": "ax_tb_italic",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Italic",
+     "frame": [
+      1220,
+      52,
+      16,
+      16
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     2432,
+     120
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_toolbar",
+    "target_id": "ax_toolbar",
+    "point_pt": [
+     756,
+     60
+    ],
+    "tolerance_pt": 2
+   },
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "id": "grd-043",
+   "category": "tiny_icon",
+   "description": "Menu bar extra with no AX node via SoM",
+   "query": "click mark 9",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "menubar_extra",
+     "has_ax": false,
+     "role": "AXGroup",
+     "label": "VPN",
+     "frame": [
+      1333,
+      7,
+      16,
+      16
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "som_marks": [
+    {
+     "mark": 9,
+     "bbox_image_px": [
+      2666,
+      14,
+      32,
+      32
+     ],
+     "element": "menubar_extra"
+    }
+   ],
+   "model_output": {
+    "kind": "som_mark",
+    "mark": 9
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click 1341 15",
+    "target_id": "menubar_extra",
+    "point_pt": [
+     1341,
+     15
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-044",
+   "category": "tiny_icon",
+   "description": "Italic icon hit by 2x px",
+   "query": "click Italic",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_toolbar",
+     "has_ax": true,
+     "role": "AXToolbar",
+     "label": "toolbar",
+     "frame": [
+      0,
+      44,
+      1512,
+      32
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_tb_bold",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Bold",
+     "frame": [
+      1200,
+      52,
+      16,
+      16
+     ],
+     "z": 2,
+     "enabled": true
+    },
+    {
+     "id": "ax_tb_italic",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Italic",
+     "frame": [
+      1220,
+      52,
+      16,
+      16
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     2456,
+     120
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_tb_italic",
+    "target_id": "ax_tb_italic",
+    "point_pt": [
+     1228,
+     60
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-045",
+   "category": "disambiguation",
+   "description": "Two Save buttons; one is disabled",
+   "query": "click Save",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_save_dis",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Save",
+     "frame": [
+      100,
+      900,
+      72,
+      28
+     ],
+     "z": 2,
+     "enabled": false
+    },
+    {
+     "id": "ax_save_ok",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Save",
+     "frame": [
+      200,
+      900,
+      72,
+      28
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Save"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_save_ok",
+    "target_id": "ax_save_ok",
+    "point_pt": [
+     236,
+     914
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-046",
+   "category": "disambiguation",
+   "description": "Two Save buttons; frontmost window wins",
+   "query": "click Save",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_save_back",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Save",
+     "frame": [
+      100,
+      500,
+      72,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    },
+    {
+     "id": "ax_save_front",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Save",
+     "frame": [
+      600,
+      500,
+      72,
+      28
+     ],
+     "z": 3,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Save"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_save_front",
+    "target_id": "ax_save_front",
+    "point_pt": [
+     636,
+     514
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-047",
+   "category": "disambiguation",
+   "description": "Two identical Save buttons at the same depth is genuinely ambiguous",
+   "query": "click Save",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_save_a",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Save",
+     "frame": [
+      100,
+      500,
+      72,
+      28
+     ],
+     "z": 2,
+     "enabled": true
+    },
+    {
+     "id": "ax_save_b",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Save",
+     "frame": [
+      600,
+      500,
+      72,
+      28
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Save"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "not_found",
+    "command": null
+   }
+  },
+  {
+   "id": "grd-048",
+   "category": "disambiguation",
+   "description": "Role filter picks the search field over the search button",
+   "query": "click into Search",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_search_btn",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Search",
+     "frame": [
+      900,
+      50,
+      24,
+      24
+     ],
+     "z": 2,
+     "enabled": true
+    },
+    {
+     "id": "ax_search_field",
+     "has_ax": true,
+     "role": "AXTextField",
+     "label": "Search",
+     "frame": [
+      600,
+      48,
+      280,
+      28
+     ],
+     "z": 2,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Search",
+    "role": "AXTextField"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "target",
+    "command": "click #ax_search_field",
+    "target_id": "ax_search_field",
+    "point_pt": [
+     740,
+     62
+    ],
+    "tolerance_pt": 2
+   }
+  },
+  {
+   "id": "grd-049",
+   "category": "disambiguation",
+   "description": "Point lands on a disabled AX button: do not click",
+   "query": "click Submit",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_submit",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Submit",
+     "frame": [
+      700,
+      800,
+      100,
+      32
+     ],
+     "z": 2,
+     "enabled": false
+    }
+   ],
+   "capture": {
+    "display": "builtin",
+    "pixel_size": [
+     3024,
+     1964
+    ],
+    "image_size": [
+     3024,
+     1964
+    ]
+   },
+   "model_output": {
+    "kind": "image_px",
+    "point": [
+     1500,
+     1630
+    ]
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "not_found",
+    "command": null
+   }
+  },
+  {
+   "id": "grd-050",
+   "category": "not_visible",
+   "description": "AX row scrolled below the only display",
+   "query": "click the June invoice",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_row_june",
+     "has_ax": true,
+     "role": "AXRow",
+     "label": "June invoice",
+     "frame": [
+      200,
+      2400,
+      600,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "June invoice"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "not_visible",
+    "command": null
+   }
+  },
+  {
+   "id": "grd-051",
+   "category": "not_visible",
+   "description": "Window sits in the dead zone between an L-shaped arrangement",
+   "query": "click Done",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    },
+    {
+     "id": "ext_above",
+     "name": "4K monitor scaled 1920x1080 (above)",
+     "origin_pt": [
+      -204,
+      -1080
+     ],
+     "size_pt": [
+      1920,
+      1080
+     ],
+     "scale": 2,
+     "primary": false
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_done",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Done",
+     "frame": [
+      1800,
+      -200,
+      80,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "ax_id",
+    "id": "ax_done"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "not_visible",
+    "command": null
+   }
+  },
+  {
+   "id": "grd-052",
+   "category": "not_visible",
+   "description": "Element left on a display that was disconnected",
+   "query": "click Export",
+   "displays": [
+    {
+     "id": "builtin",
+     "name": "Built-in Retina 14in",
+     "origin_pt": [
+      0,
+      0
+     ],
+     "size_pt": [
+      1512,
+      982
+     ],
+     "scale": 2,
+     "primary": true
+    }
+   ],
+   "element_space": "cg_global_pt",
+   "elements": [
+    {
+     "id": "ax_export",
+     "has_ax": true,
+     "role": "AXButton",
+     "label": "Export",
+     "frame": [
+      3000,
+      400,
+      90,
+      28
+     ],
+     "z": 1,
+     "enabled": true
+    }
+   ],
+   "model_output": {
+    "kind": "label",
+    "text": "Export"
+   },
+   "action": "click",
+   "expected": {
+    "outcome": "not_visible",
+    "command": null
+   }
+  }
+ ]
+}
