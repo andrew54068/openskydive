@@ -1,0 +1,66 @@
+name: OpenSkydive CI
+
+on:
+  push:
+    branches: [main, "duet/**"]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPENAI_API_KEY: ""
+  ANTHROPIC_API_KEY: ""
+  GEMINI_API_KEY: ""
+  OPENROUTER_API_KEY: ""
+  AI_GATEWAY_API_KEY: ""
+  CODEX_API_KEY: ""
+  OPENSKYDIVE_FIXTURE_MODE: "1"
+
+jobs:
+  portable-suite:
+    name: Portable Corpora, Mocks & Runtime (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14]
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Verify zero-API-key clean environment & run portable suites
+        run: |
+          unset OPENAI_API_KEY ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN GEMINI_API_KEY GOOGLE_API_KEY OPENROUTER_API_KEY AI_GATEWAY_API_KEY CODEX_API_KEY DEEPSEEK_API_KEY
+          python3 corpora/validate_corpora.py
+          python3 -m unittest corpora/test_validate_corpora.py -v
+          python3 research/check_json_examples.py
+          python3 -m unittest discover -s mocks -p "test_*.py" -v
+          if [ -d tests ]; then
+            PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py" -v
+          fi
+          if [ -x bin/openskydive ]; then
+            ./bin/openskydive self-test
+          fi
+
+  macos-swift-app:
+    name: macOS Native Swift OpenSkydive.app Build & Self-Test
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, test, package, sign, and self-test OpenSkydive.app (2-worker cap, 0 TCC)
+        run: |
+          unset OPENAI_API_KEY ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN GEMINI_API_KEY GOOGLE_API_KEY OPENROUTER_API_KEY AI_GATEWAY_API_KEY CODEX_API_KEY DEEPSEEK_API_KEY
+          export OPENSKYDIVE_FIXTURE_MODE=1
+          if [ -f app/Package.swift ]; then
+            swift test --package-path app --parallel --num-workers 2
+          fi
+          if [ -f scripts/package-app.sh ]; then
+            bash scripts/package-app.sh
+            codesign --verify --deep --strict dist/OpenSkydive.app
+            dist/OpenSkydive.app/Contents/MacOS/OpenSkydive --self-test
+          fi
