@@ -40,6 +40,7 @@ jobs:
           python3 -m unittest corpora/test_validate_corpora.py -v
           python3 research/check_json_examples.py
           python3 -m unittest discover -s mocks -p "test_*.py" -v
+          python3 -m unittest discover -s benchmarks -p "test_*.py" -v
           if [ -d tests ]; then
             PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py" -v
           fi
