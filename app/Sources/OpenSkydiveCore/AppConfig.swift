@@ -76,7 +76,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public static let defaultConfig = AppConfig(
         mode: .guide,
         driveEnabled: false,
-        synergyMode: "arbiter",
+        synergyMode: "speculative_race",
         primaryLane: "agy:gemini-4-hydrogen-low",
         arbiterLane: "agy:claude-sonnet-5-5-low",
         fallbackLanes: [
@@ -86,8 +86,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
         ],
         localTTS: true,
         ttsVoice: "Samantha",
-        vadPauseMs: 250,
-        speculativeSttMs: 120,
+        vadPauseMs: 240,
+        speculativeSttMs: 100,
         privacyExcludedBundles: PrivacyFilter.defaultExcludedBundleIDs,
         confirmHighRisk: true,
         pushToTalkShortcut: "ctrl+space",
@@ -97,7 +97,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public init(
         mode: ExecutionMode = .guide,
         driveEnabled: Bool = false,
-        synergyMode: String = "arbiter",
+        synergyMode: String = "speculative_race",
         primaryLane: String = "agy:gemini-4-hydrogen-low",
         arbiterLane: String = "agy:claude-sonnet-5-5-low",
         fallbackLanes: [String] = [
@@ -107,8 +107,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
         ],
         localTTS: Bool = true,
         ttsVoice: String = "Samantha",
-        vadPauseMs: Int = 250,
-        speculativeSttMs: Int = 120,
+        vadPauseMs: Int = 240,
+        speculativeSttMs: Int = 100,
         privacyExcludedBundles: [String] = PrivacyFilter.defaultExcludedBundleIDs,
         confirmHighRisk: Bool = true,
         pushToTalkShortcut: String = "ctrl+space",
@@ -153,10 +153,10 @@ public struct AppConfig: Codable, Equatable, Sendable {
         if synergyMode == "reflex_only" || primaryLane == "local_reflex" {
             return .localReflexOnly
         }
-        if synergyMode == "duet_race" {
+        if synergyMode == "duet_race" || synergyMode == "speculative_race" {
             return .dualFamilySpeculativeRace
         }
-        if synergyMode == "arbiter" && primaryLane.contains("gemini-4-hydrogen") {
+        if (synergyMode == "arbiter" || synergyMode == "tiered_arbiter") && primaryLane.contains("gemini-4-hydrogen") {
             return .hydrogenWithClaudeArbiter
         }
         if primaryLane.contains("gemini-4-carbon") {
@@ -174,11 +174,11 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public mutating func applyPreset(_ preset: ModelSynergyPreset) {
         switch preset {
         case .hydrogenWithClaudeArbiter:
-            synergyMode = "arbiter"
+            synergyMode = "tiered_arbiter"
             primaryLane = "agy:gemini-4-hydrogen-low"
             arbiterLane = "agy:claude-sonnet-5-5-low"
         case .dualFamilySpeculativeRace:
-            synergyMode = "duet_race"
+            synergyMode = "speculative_race"
             primaryLane = "agy:gemini-4-hydrogen-low"
             arbiterLane = "agy:claude-sonnet-5-5-low"
         case .gemini4Carbon:
