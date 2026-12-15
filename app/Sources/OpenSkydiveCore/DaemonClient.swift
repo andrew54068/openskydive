@@ -703,10 +703,11 @@ public final class DaemonClient: Sendable {
 
         let stdinPipe = Pipe()
         let stdoutPipe = Pipe()
-        let stderrPipe = Pipe()
         proc.standardInput = stdinPipe
         proc.standardOutput = stdoutPipe
-        proc.standardError = stderrPipe
+        // stderr is never read; an undrained Pipe blocks the daemon once it fills (~64 KB),
+        // so readDataToEndOfFile() below would never return (#7).
+        proc.standardError = FileHandle.nullDevice
 
         do {
             try proc.run()
