@@ -15,7 +15,9 @@ Launch it the way OpenSkydive launches the real CLI, with the script in front:
         -c mcp_servers.demo-server.enabled=false
 
 Fail-closed checks (each can be relaxed for ad-hoc use):
-  - exits 3 if a paid API key variable is set in the environment   (--allow-api-key-env)
+  - exits 3 if a paid API key variable (OPENAI_API_KEY, CODEX_API_KEY, OPENAI_BASE_URL,
+    OPENROUTER_API_KEY, AI_GATEWAY_API_KEY) or any *_API_KEY, *_TOKEN, *_SECRET variable is set
+                                                                    (--allow-api-key-env)
   - exits 3 unless the shell tool is disabled on the command line   (--no-argv-lockdown)
   - exits 3 unless every configured MCP server is disabled          (--no-argv-lockdown)
   - thread/start answers -32600 unless the thread is read-only, never-approve,
@@ -36,7 +38,11 @@ client under test can keep its real launch argv):
   --script FILE                 JSON list of turns, each a list of command lines (last repeats)
   --log FILE                    append every received message to FILE as JSONL
 
-Exit codes: 0 clean shutdown (stdin EOF, SIGTERM, closed stdout), 1 bad config override,
+Checked against research/wire-protocols.md section 1 (Wave 1). Every notification of a turn,
+including the turn/completed that follows turn/interrupt, carries threadId and turnId.
+
+Exit codes: 0 clean shutdown (stdin EOF, SIGTERM, closed stdout), 1 bad config override or unknown
+`--disable` feature name,
 2 usage error, 3 lockdown refusal, 70 injected crash.
 """
 
@@ -54,14 +60,23 @@ import threading
 import time
 from typing import Any
 
+# research/wire-protocols.md section 4: names that must never reach the codex child, plus anything that
+# looks like a secret on any lane.
 PAID_KEY_VARS = (
     "OPENAI_API_KEY",
     "CODEX_API_KEY",
-    "ANTHROPIC_API_KEY",
-    "GEMINI_API_KEY",
-    "GOOGLE_API_KEY",
+    "OPENAI_BASE_URL",
     "OPENROUTER_API_KEY",
     "AI_GATEWAY_API_KEY",
+)
+_SECRET_NAME = re.compile(r"(?:_API_KEY|_TOKEN|_SECRET)$")
+# Feature names freefall disables when `codex features list` reports them (wire-protocols.md 1.1).
+# The real CLI refuses to start on an unknown `--disable` name, so the mock does too.
+KNOWN_FEATURES = frozenset(
+    "shell_tool unified_exec apps plugins browser_use browser_use_external computer_use in_app_browser "
+    "image_generation view_image multi_agent multi_agent_v2 memories hooks goals sleep_tool tool_suggest "
+    "web_search_request web_search_cached standalone_web_search skill_mcp_dependency_install "
+    "request_permissions_tool".split()
 )
 EX_LOCKDOWN = 3
 EX_CRASH = 70
@@ -192,7 +207,7 @@ def _merged_argv(argv: list[str]) -> list[str]:
 
 
 def _paid_keys_present() -> list[str]:
-    return [k for k in PAID_KEY_VARS if os.environ.get(k)]
+    return sorted(k for k, v in os.environ.items() if v and (k in PAID_KEY_VARS or _SECRET_NAME.search(k)))
 
 
 # ----------------------------------------------------------------------------- server
@@ -393,7 +408,7 @@ class CodexMock:
             self.wire.send(
                 {
                     "method": "turn/completed",
-                    "params": {"threadId": tid, "turn": {"id": turn_id, "status": "interrupted", "items": [], "error": None}},
+                    "params": {"threadId": tid, "turnId": turn_id, "turn": {"id": turn_id, "status": "interrupted", "items": [], "error": None}},
                 }
             )
 
@@ -602,8 +617,12 @@ def main(argv: list[str]) -> int:
         sys.stderr.write("codex-mock: only the `app-server` subcommand is mocked\n")
         return 2
     if not opts.allow_api_key_env and _paid_keys_present():
-        sys.stderr.write(f"codex-mock: refusing to start with paid API key variables set: {', '.join(_paid_keys_present())}\n")
+        sys.stderr.write(f"codex-mock: refusing to start with paid API key or secret variables set: {', '.join(_paid_keys_present())}\n")
         return EX_LOCKDOWN
+    unknown_features = sorted(disabled - KNOWN_FEATURES - {"shell_tool"})
+    if unknown_features:
+        sys.stderr.write(f"Error: unknown feature `{unknown_features[0]}`\n")
+        return 1
     configured = [s for s in opts.mcp_servers.split(",") if s]
     overrides = {k[len("mcp_servers.") : -len(".enabled")] for k in config if k.startswith("mcp_servers.") and k.endswith(".enabled")}
     if overrides - set(configured):

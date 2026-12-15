@@ -13,12 +13,19 @@ are confirmed against the real CLI and which are mock assumptions.
 Launch it the way OpenSkydive launches the real CLI, with the script in front:
 
     python3 mock_claude_stream_json.py -p --input-format stream-json --output-format stream-json \
-        --verbose --include-partial-messages --tools "" --strict-mcp-config --model sonnet
+        --verbose --include-partial-messages --tools "" --strict-mcp-config \
+        --mcp-config '{"mcpServers":{}}' --setting-sources "" --disable-slash-commands --no-chrome \
+        --permission-mode dontAsk --no-session-persistence --model sonnet
 
 Fail-closed checks (each can be relaxed for ad-hoc use):
-  - exits 3 if a paid API key variable is set in the environment   (--allow-api-key-env)
-  - exits 3 unless built-in tools are off (`--tools ""`) and MCP is
-    strict (`--strict-mcp-config` with no `--mcp-config`)            (--no-argv-lockdown)
+  - exits 3 if a paid API key variable (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_BASE_URL,
+    CLAUDE_CODE_USE_BEDROCK/VERTEX/FOUNDRY, OPENROUTER_API_KEY, AI_GATEWAY_API_KEY) or any
+    *_API_KEY, *_TOKEN, *_SECRET variable is set                    (--allow-api-key-env)
+  - exits 3 unless built-in tools are off (`--tools ""`), MCP is strict (`--strict-mcp-config`,
+    with no `--mcp-config` or only `{"mcpServers":{}}`) and --bare is absent  (--no-argv-lockdown)
+  - system/init reports apiKeySource "oauth", the subscription source research/wire-protocols.md
+    section 2.3 expects; --api-key-source VALUE fakes another source so a client's auth gate can
+    be tested
   - exits 1, like the real CLI, if stream-json output lacks --verbose or -p is missing
 
 Fault injection (also accepted through OPENSKYDIVE_MOCK_FLAGS):
@@ -32,6 +39,8 @@ Fault injection (also accepted through OPENSKYDIVE_MOCK_FLAGS):
   --chunk-chars N               text delta size (default 7, so lines split across deltas)
   --script FILE                 JSON list of turns, each a list of command lines (last repeats)
   --log FILE                    append every received line to FILE as JSONL
+
+Checked against research/wire-protocols.md section 2 (Wave 1).
 
 Exit codes: 0 clean shutdown (stdin EOF, SIGTERM, closed stdout), 1 CLI usage error like the real
 CLI, 2 mock usage error, 3 lockdown refusal, 70 injected crash.
@@ -54,14 +63,20 @@ import time
 import uuid
 from typing import Any
 
+# research/wire-protocols.md section 4: names that must never reach the claude child (any of them makes
+# `claude -p` bill an API key or a cloud provider instead of the subscription), plus anything that looks
+# like a secret on any lane.
 PAID_KEY_VARS = (
     "ANTHROPIC_API_KEY",
     "ANTHROPIC_AUTH_TOKEN",
-    "OPENAI_API_KEY",
-    "GEMINI_API_KEY",
-    "GOOGLE_API_KEY",
+    "ANTHROPIC_BASE_URL",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
     "OPENROUTER_API_KEY",
+    "AI_GATEWAY_API_KEY",
 )
+_SECRET_NAME = re.compile(r"(?:_API_KEY|_TOKEN|_SECRET)$")
 EX_USAGE_CLI = 1
 EX_LOCKDOWN = 3
 EX_CRASH = 70
@@ -203,7 +218,20 @@ def _merged_argv(argv: list[str]) -> list[str]:
 
 
 def _paid_keys_present() -> list[str]:
-    return [k for k in PAID_KEY_VARS if os.environ.get(k)]
+    return sorted(k for k, v in os.environ.items() if v and (k in PAID_KEY_VARS or _SECRET_NAME.search(k)))
+
+
+def _mcp_config_servers(values: list[str]) -> dict | None:
+    """Merge every --mcp-config value (inline JSON or a file path). None if one cannot be read."""
+    servers: dict = {}
+    for v in values:
+        try:
+            text = v if v.lstrip().startswith("{") else open(v, encoding="utf-8").read()
+            cfg = json.loads(text)
+            servers.update(cfg.get("mcpServers") or {})
+        except (OSError, ValueError, AttributeError):
+            return None
+    return servers
 
 
 def _chunks(text: str, size: int) -> list[str]:
@@ -212,10 +240,9 @@ def _chunks(text: str, size: int) -> list[str]:
 
 
 class Interrupted(Exception):
-    def __init__(self, reason: str = "interrupted", superseded_by: dict | None = None):
+    def __init__(self, reason: str = "interrupted"):
         super().__init__(reason)
         self.reason = reason
-        self.superseded_by = superseded_by
 
 
 def parse_content(content: Any) -> tuple[str, int, str | None]:
@@ -382,7 +409,10 @@ class StreamJsonMock:
                     "model": self.model,
                     "permissionMode": self.o.permission_mode or "default",
                     "slash_commands": [],
-                    "apiKeySource": "none",
+                    "apiKeySource": self.o.api_key_source,
+                    "claude_code_version": "2.1.347-mock",
+                    "skills": [],
+                    "plugins": [],
                     "output_style": "default",
                     **self.init_extra(),
                 },
@@ -547,10 +577,7 @@ class StreamJsonMock:
             self.stream_message([{"type": "text", "text": body}], "end_turn", u, crash=faulty and self.o.crash_mid_turn)
             self.result("success", False, body, num_turns, u, "end_turn", denials, extra)
         except Interrupted as stop:
-            more = dict(extra)
-            if stop.superseded_by is not None:
-                more.update(stop.superseded_by)
-            self.result("error_during_execution", True, "", num_turns, self.usage(images, 0), stop.reason, denials, more)
+            self.result("error_during_execution", True, "", num_turns, self.usage(images, 0), stop.reason, denials, extra)
 
 
 # ----------------------------------------------------------------------------- argv
@@ -571,6 +598,9 @@ def parse(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--session-id", default=None)
     ap.add_argument("--permission-mode", default=None)
     ap.add_argument("--system-prompt", default=None)
+    ap.add_argument("--system-prompt-file", default=None)
+    ap.add_argument("--disable-slash-commands", action="store_true")
+    ap.add_argument("--no-chrome", action="store_true")
     ap.add_argument("--append-system-prompt", default=None)
     ap.add_argument("--setting-sources", default=None)
     ap.add_argument("--max-turns", default=None)
@@ -585,6 +615,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--crash-mid-turn", action="store_true")
     ap.add_argument("--hang-turn", action="store_true")
     ap.add_argument("--auth-error", action="store_true")
+    ap.add_argument("--api-key-source", default="oauth")
     ap.add_argument("--fault-turn", type=int, default=None)
     ap.add_argument("--chunk-chars", type=int, default=7)
     ap.add_argument("--script")
@@ -615,22 +646,32 @@ def main(argv: list[str]) -> int:
         sys.stderr.write("Error: --include-partial-messages requires --print and --output-format=stream-json\n")
         return EX_USAGE_CLI
     if not opts.allow_api_key_env and _paid_keys_present():
-        sys.stderr.write(f"claude-mock: refusing to start with paid API key variables set: {', '.join(_paid_keys_present())}\n")
+        sys.stderr.write(f"claude-mock: refusing to start with paid API key or secret variables set: {', '.join(_paid_keys_present())}\n")
         return EX_LOCKDOWN
     if opts.tools is None:
         tools = list(DEFAULT_TOOLS)
     else:
         tools = [t for t in re.split(r"[,\s]+", opts.tools) if t] if opts.tools != "default" else list(DEFAULT_TOOLS)
+    servers = _mcp_config_servers(opts.mcp_config)
+    if servers is None:
+        sys.stderr.write("Error: Invalid MCP configuration\n")
+        return EX_USAGE_CLI
+    mcp_off = opts.strict_mcp_config and not servers
     if not opts.no_argv_lockdown:
         problems = []
         if tools:
             problems.append('built-in tools must be off (--tools "")')
-        if not opts.strict_mcp_config or opts.mcp_config:
-            problems.append("MCP must be off (--strict-mcp-config and no --mcp-config)")
+        if not mcp_off:
+            problems.append("MCP must be off (--strict-mcp-config, with no --mcp-config or an empty one)")
+        if opts.bare:
+            problems.append("--bare ignores the claude.ai login and needs a paid API key")
         if problems:
             sys.stderr.write("claude-mock: refusing to start: " + "; ".join(problems) + "\n")
             return EX_LOCKDOWN
-    mcp = [] if opts.strict_mcp_config and not opts.mcp_config else [{"name": "demo-server", "status": "connected"}]
+    if mcp_off:
+        mcp = []
+    else:
+        mcp = [{"name": n, "status": "connected"} for n in sorted(servers)] or [{"name": "demo-server", "status": "connected"}]
     signal.signal(signal.SIGTERM, lambda *_: _quiet_exit(0))
     signal.signal(signal.SIGINT, lambda *_: _quiet_exit(0))
     return StreamJsonMock(opts, tools, mcp).run()

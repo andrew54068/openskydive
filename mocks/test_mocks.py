@@ -15,6 +15,7 @@ import base64
 import json
 import os
 import queue
+import re
 import signal
 import subprocess
 import sys
@@ -31,22 +32,40 @@ CLAUDE = HERE / "mock_claude_stream_json.py"
 AGY = HERE / "mock_agy_stream_json.py"
 FIXTURES = HERE / "fixtures"
 
+# research/wire-protocols.md section 4: names no lane may see, plus anything that looks like a secret.
 PAID_KEYS = {
     "OPENAI_API_KEY",
     "CODEX_API_KEY",
+    "OPENAI_BASE_URL",
     "ANTHROPIC_API_KEY",
     "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
-    "GOOGLE_GENAI_API_KEY",
+    "GOOGLE_GENAI_USE_VERTEXAI",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "GOOGLE_CLOUD_PROJECT",
     "OPENROUTER_API_KEY",
     "AI_GATEWAY_API_KEY",
 }
-CLEAN_ENV = {k: v for k, v in os.environ.items() if k not in PAID_KEYS and k != "OPENSKYDIVE_MOCK_FLAGS"}
+_SECRET_NAME = re.compile(r"(?:_API_KEY|_TOKEN|_SECRET)$")
+CLEAN_ENV = {k: v for k, v in os.environ.items() if k not in PAID_KEYS and not _SECRET_NAME.search(k) and k != "OPENSKYDIVE_MOCK_FLAGS"}
 
 CODEX_ARGV = ["app-server", "--stdio", "--disable", "shell_tool", "-c", 'web_search="disabled"', "-c", "mcp_servers.demo-server.enabled=false"]
-CLAUDE_ARGV = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", "", "--strict-mcp-config"]
-AGY_ARGV = ["--input-format", "stream-json", "--output-format", "stream-json"]
+# The launch lines from research/wire-protocols.md sections 1.1, 2.1, 3.1 and 3.2.
+CLAUDE_ARGV = [
+    "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+    "--tools", "", "--disallowedTools", "mcp__*", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+    "--setting-sources", "", "--disable-slash-commands", "--no-chrome", "--permission-mode", "dontAsk", "--no-session-persistence",
+]  # fmt: skip
+AGY_ARGV = [
+    "-p", "--input-format", "stream-json", "--output-format", "stream-json",
+    "--disable-slash-commands", "--mode", "plan", "--settings", '{"permissions":{"deny":["*"]}}',
+]  # fmt: skip
+AGY_ACP_ARGV = ["acp", "--stdio", "--include-default-customizations=false"]
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + b"\x00" * 16
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 16
@@ -292,6 +311,15 @@ class CodexTests(MockTestCase):
         r = run_once(CODEX, CODEX_ARGV, [], env={**CLEAN_ENV, "OPENAI_API_KEY": "sk-test"})
         self.assertEqual(r.returncode, 3)
         self.assertIn("OPENAI_API_KEY", r.stderr)
+        for name in ("OPENAI_BASE_URL", "AI_GATEWAY_API_KEY", "SOME_VENDOR_TOKEN", "X_SECRET"):
+            self.assertEqual(run_once(CODEX, CODEX_ARGV, [], env={**CLEAN_ENV, name: "x"}).returncode, 3, name)
+
+    def test_unknown_disable_feature_refuses_to_start_like_real_codex(self):
+        r = run_once(CODEX, [*CODEX_ARGV, "--disable", "not_a_feature"], [])
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("not_a_feature", r.stderr)
+        full = [*CODEX_ARGV, "--disable", "unified_exec", "--disable", "apps", "-c", 'model_provider="openai"']
+        self.assertEqual(run_once(CODEX, full, []).returncode, 0)
 
     def test_refuses_shell_tool_or_mcp_left_on(self):
         self.assertEqual(run_once(CODEX, ["app-server", "--stdio", "-c", "mcp_servers.demo-server.enabled=false"], []).returncode, 3)
@@ -363,6 +391,7 @@ class CodexTests(MockTestCase):
         c.p.send({"method": "turn/interrupt", "id": c.rid, "params": {"threadId": tid, "turnId": turn_id}})
         done, got = c.p.until(lambda m: m.get("method") == "turn/completed")
         self.assertEqual(done["params"]["turn"]["status"], "interrupted")
+        self.assertEqual((done["params"]["threadId"], done["params"]["turnId"]), (tid, turn_id))
         self.assertTrue(any(m.get("id") == c.rid and m.get("result") == {} for m in got))
         # the server is still healthy afterwards
         self.assertIn("result", c.request("account/read"))
@@ -529,7 +558,7 @@ class ClaudeTests(MockTestCase):
         self.assertEqual((init["type"], init["subtype"]), ("system", "init"))
         self.assertEqual(init["tools"], [])
         self.assertEqual(init["mcp_servers"], [])
-        self.assertEqual(init["apiKeySource"], "none")
+        self.assertEqual(init["apiKeySource"], "oauth")
         self.assertEqual(init["model"], "sonnet")
         self.assertEqual(result["session_id"], init["session_id"])
         self.assertEqual(p.close(), 0)
@@ -597,10 +626,23 @@ class ClaudeTests(MockTestCase):
         no_tools_flag = [a for i, a in enumerate(CLAUDE_ARGV) if a != "--tools" and not (a == "" and CLAUDE_ARGV[i - 1] == "--tools")]
         self.assertEqual(run_once(CLAUDE, no_tools_flag, []).returncode, 3)
         self.assertEqual(run_once(CLAUDE, [a for a in CLAUDE_ARGV if a != "--strict-mcp-config"], []).returncode, 3)
-        self.assertEqual(run_once(CLAUDE, [*CLAUDE_ARGV, "--mcp-config", "x.json"], []).returncode, 3)
+        self.assertEqual(run_once(CLAUDE, [*CLAUDE_ARGV, "--mcp-config", '{"mcpServers":{"gh":{"command":"gh"}}}'], []).returncode, 3)
+        self.assertEqual(run_once(CLAUDE, [*CLAUDE_ARGV, "--mcp-config", "/nonexistent/mcp.json"], []).returncode, 1)
+        self.assertEqual(run_once(CLAUDE, [*CLAUDE_ARGV, "--bare"], []).returncode, 3)
+        for name in ("ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_OAUTH_TOKEN"):
+            self.assertEqual(run_once(CLAUDE, CLAUDE_ARGV, [], env={**CLEAN_ENV, name: "1"}).returncode, 3, name)
+        # the shorter provider-matrix launch line (no --mcp-config at all) is locked down too
+        short = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config"]
+        self.assertEqual(run_once(CLAUDE, short, []).returncode, 0)
         r = run_once(CLAUDE, CLAUDE_ARGV, [], env={**CLEAN_ENV, "ANTHROPIC_API_KEY": "sk-ant-test"})
         self.assertEqual(r.returncode, 3)
         self.assertIn("ANTHROPIC_API_KEY", r.stderr)
+
+    def test_api_key_source_fault_for_auth_gate(self):
+        p = self.proc("--api-key-source", "ANTHROPIC_API_KEY")
+        p.send(user("open a new tab"))
+        _, msgs = read_turn(p)
+        self.assertEqual(msgs[0]["apiKeySource"], "ANTHROPIC_API_KEY")
 
     def test_interrupt_control_request(self):
         p = self.proc("--hang-turn", "--fault-turn", "1")
@@ -725,19 +767,100 @@ def som_text(frame: dict, utterance: str) -> str:
     return "\n".join([f"frame_id={frame['frame_id']}", *rows, utterance])
 
 
+# ===================================================================================== agy
+def agy_user(content: Any) -> dict:
+    return {"event": "user", "message": {"role": "user", "content": content}}
+
+
+def agy_turn(p: Proc) -> tuple[dict, list[dict]]:
+    return p.until(lambda m: m.get("event") == "result")
+
+
+def agy_lines(msgs: list[dict]) -> list[str]:
+    """Line assembly for agy -p (wire-protocols.md section 5): agent_response text_delta chunks."""
+    buf, out = "", []
+    for m in msgs:
+        su = m.get("step_update") if m.get("event") == "step_update" else None
+        if su and su["step_type"] == "agent_response" and "text_delta" in su:
+            buf += su["text_delta"]
+            while "\n" in buf:
+                line, buf = buf.split("\n", 1)
+                out.append(line)
+    return out
+
+
+def acp_chunks(msgs: list[dict]) -> str:
+    return "".join(
+        m["params"]["update"]["content"]["text"]
+        for m in msgs
+        if m.get("method") == "session/update" and m["params"]["update"]["sessionUpdate"] == "agent_message_chunk"
+    )
+
+
 class AgyTests(MockTestCase):
     def proc(self, *extra: str) -> Proc:
         return self.start(AGY, [*AGY_ARGV, *extra])
 
-    def test_planner_lane_default(self):
+    def test_event_envelope_and_planner_lane(self):
         p = self.proc("--model", "gemini-4-hydrogen-low")
-        p.send(user("open a new tab"))
-        result, msgs = read_turn(p)
-        self.assertEqual(msgs[0]["agy_role"], "planner")
-        self.assertEqual(msgs[0]["model"], "gemini-4-hydrogen-low")
-        self.assertEqual(lines_as_they_arrive(msgs), ["press cmd+t", 'done "opened a new tab"'])
-        self.assertIsNone(result["frame_id"])
+        p.send(agy_user("open a new tab"))
+        result, msgs = agy_turn(p)
+        init = msgs[0]
+        self.assertEqual(set(init), {"event", "conversation_id", "init"})
+        self.assertEqual(init["init"]["tools"], [])
+        self.assertEqual((init["init"]["model"], init["init"]["permission_mode"]), ("gemini-4-hydrogen-low", "plan"))
+        for m in msgs:
+            self.assertNotIn("type", m)  # agy discriminates on `event`
+            self.assertIn(m["event"], m)  # payload nested under the event's own name
+        steps = [m["step_update"] for m in msgs if m["event"] == "step_update"]
+        self.assertEqual(steps[0]["step_index"], 0)
+        self.assertEqual([s["state"] for s in steps][-1], "DONE")
+        self.assertEqual(agy_lines(msgs), ["press cmd+t", 'done "opened a new tab"'])
+        r = result["result"]
+        self.assertEqual((r["status"], r["response"], r["num_turns"]), ("SUCCESS", 'press cmd+t\ndone "opened a new tab"\n', 1))
+        self.assertEqual(r["conversation_id"], init["conversation_id"])
         self.assertEqual(p.close(), 0)
+
+    def test_text_block_array_and_cumulative_results(self):
+        p = self.proc()
+        p.send(agy_user([{"type": "text", "text": "scroll up"}]))
+        p.send(agy_user("open Notes"))
+        first, _ = agy_turn(p)
+        second, _ = agy_turn(p)
+        self.assertEqual(first["result"]["response"].splitlines()[0], "scroll up 400")
+        self.assertEqual(second["result"]["response"].splitlines()[0], 'open "Notes"')
+        self.assertEqual((first["result"]["num_turns"], second["result"]["num_turns"]), (1, 2))
+        self.assertGreater(second["result"]["usage"]["cache_read_tokens"], 0)
+        self.assertEqual(sum(1 for m in p.seen if m.get("event") == "init"), 1)
+
+    def test_text_only_input_rejects_images_with_exit_1(self):
+        r = run_once(AGY, AGY_ARGV, [json.dumps(agy_user([image_block(), {"type": "text", "text": "x"}]))])
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('stream input content block type "image" is not supported (only "text")', r.stderr)
+
+    def test_cli_errors_exit_1(self):
+        self.assertEqual(run_once(AGY, AGY_ARGV, ["not json"]).returncode, 1)
+        self.assertEqual(run_once(AGY, AGY_ARGV, [json.dumps(user("claude-style line without event"))]).returncode, 1)
+        self.assertEqual(run_once(AGY, [*AGY_ARGV, "--model", "gpt-4o"], []).returncode, 1)
+        self.assertEqual(run_once(AGY, [*AGY_ARGV, "--model", "gemini-4-carbon-low", "--effort", "high"], []).returncode, 1)
+        self.assertEqual(run_once(AGY, ["--input-format", "stream-json", "--output-format", "text"], []).returncode, 1)
+
+    def test_control_events_and_slash_commands_end_the_session_with_exit_2(self):
+        for line in ({"event": "control_request", "request_id": "r1", "request": {"subtype": "interrupt"}}, agy_user("/compact")):
+            r = run_once(AGY, AGY_ARGV, [json.dumps(line)])
+            self.assertEqual(r.returncode, 2, line)
+            result = [json.loads(l) for l in r.stdout.splitlines() if '"event":"result"' in l][0]["result"]
+            self.assertEqual(result["status"], "ERROR")
+
+    def test_lockdown_refusals(self):
+        self.assertEqual(run_once(AGY, ["--input-format", "stream-json", "--output-format", "stream-json"], []).returncode, 3)
+        no_settings = AGY_ARGV[: AGY_ARGV.index("--settings")]
+        self.assertEqual(run_once(AGY, no_settings, []).returncode, 3)
+        self.assertEqual(run_once(AGY, [*no_settings, "--settings", '{"permissions":{"deny":["run_command"]}}'], []).returncode, 3)
+        for name in ("GEMINI_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_GENAI_USE_VERTEXAI"):
+            r = run_once(AGY, AGY_ARGV, [], env={**CLEAN_ENV, name: "x"})
+            self.assertEqual(r.returncode, 3, name)
+            self.assertIn(name, r.stderr)
 
     def test_arbiter_lane_verdicts(self):
         p = self.proc("--model", "claude-sonnet-5-5-low")
@@ -754,70 +877,82 @@ class AgyTests(MockTestCase):
             ("what is on screen?", ['deny "no proposed command to review"']),
         ]
         for text, want in cases:
-            p.send(user(text))
-            result, _ = read_turn(p)
-            self.assertEqual(result["result"].splitlines(), want, text)
+            p.send(agy_user(text))
+            result, _ = agy_turn(p)
+            self.assertEqual(result["result"]["response"].splitlines(), want, text)
 
-    def test_screen_flip_mid_utterance_supersedes_stale_frame(self):
+    def test_screen_flip_stream_json_cancel_is_kill_and_respawn(self):
+        """agy -p has no in-stream interrupt: the runtime kills the stale process and asks a fresh one."""
         fx = json.loads((FIXTURES / "screen_flip.json").read_text())
         a, b = fx["frames"]
-        p = self.proc("--delay-ms", "30", "--chunk-chars", "3")
-        p.send(user(som_text(a, fx["utterance"])))
-        p.until(lambda m: m.get("type") == "stream_event" and m["event"]["type"] == "content_block_delta")
-        p.send(user(som_text(b, fx["utterance"])))  # the screen changed while the planner was talking
-        stale, stale_msgs = read_turn(p)
-        fresh, fresh_msgs = read_turn(p)
-        for k, v in fx["expected"]["stale_result"].items():
-            self.assertEqual(stale[k], v, k)
-        for k, v in fx["expected"]["fresh_result"].items():
-            self.assertEqual(fresh[k], v, k)
-        self.assertEqual(lines_as_they_arrive(fresh_msgs), b["expected_planner_lines"])
-        # nothing grounded on frame B ever came out of the stale turn
-        self.assertNotIn("#b", streamed_text(stale_msgs))
+        stale = self.proc("--delay-ms", "40", "--chunk-chars", "3")
+        stale.send(agy_user(som_text(a, fx["utterance"])))
+        first, _ = stale.until(lambda m: m.get("event") == "step_update" and "text_delta" in m["step_update"])
+        stale.kill()  # the screen changed while the planner was talking
+        self.assertNotIn("#b", first["step_update"]["text_delta"])
+        fresh = self.proc()
+        fresh.send(agy_user(som_text(b, fx["utterance"])))
+        result, msgs = agy_turn(fresh)
+        self.assertEqual(agy_lines(msgs), b["expected_planner_lines"])
+        self.assertEqual(result["result"]["response"], fx["expected"]["fresh_response"])
 
-    def test_screen_flip_without_preempt_queues(self):
+    def test_screen_flip_stream_json_queues_a_mid_turn_line(self):
         fx = json.loads((FIXTURES / "screen_flip.json").read_text())
         a, b = fx["frames"]
-        p = self.proc("--delay-ms", "10", "--no-preempt")
-        p.send(user(som_text(a, fx["utterance"])))
-        p.until(lambda m: m.get("type") == "stream_event" and m["event"]["type"] == "content_block_delta")
-        p.send(user(som_text(b, fx["utterance"])))
-        first, m1 = read_turn(p)
-        second, m2 = read_turn(p)
-        self.assertEqual(first["result"].splitlines(), a["expected_planner_lines"])
-        self.assertEqual(second["result"].splitlines(), b["expected_planner_lines"])
-        self.assertEqual(lines_as_they_arrive(m2), b["expected_planner_lines"])
-        self.assertEqual((first["frame_id"], second["frame_id"]), ("frame-A", "frame-B"))
+        p = self.proc("--delay-ms", "10")
+        p.send(agy_user(som_text(a, fx["utterance"])))
+        p.until(lambda m: m.get("event") == "step_update" and "text_delta" in m["step_update"])
+        p.send(agy_user(som_text(b, fx["utterance"])))
+        first, _ = agy_turn(p)
+        second, m2 = agy_turn(p)
+        self.assertEqual(first["result"]["response"].splitlines(), a["expected_planner_lines"])
+        self.assertEqual(agy_lines(m2), b["expected_planner_lines"])
 
     def test_fixture_arbiter_verdict_matches_fresh_lines(self):
         fx = json.loads((FIXTURES / "screen_flip.json").read_text())
         b = fx["frames"][1]
         p = self.proc("--role", "arbiter")
-        p.send(user(som_text(b, "\n".join(b["expected_planner_lines"]))))
-        result, _ = read_turn(p)
-        self.assertEqual(result["result"].splitlines(), fx["expected"]["arbiter_verdict_for_fresh_lines"])
+        p.send(agy_user(som_text(b, "\n".join(b["expected_planner_lines"]))))
+        result, _ = agy_turn(p)
+        self.assertEqual(result["result"]["response"].splitlines(), fx["expected"]["arbiter_verdict_for_fresh_lines"])
 
     def test_faults(self):
         p = self.proc("--malformed-line", "--unauthorized-tool-attempt")
-        p.send(user("scroll down"))
-        result, msgs = read_turn(p)
+        p.send(agy_user("scroll down"))
+        result, msgs = agy_turn(p)
         self.assertEqual(len(p.non_json), 2)
-        self.assertEqual(result["permission_denials"][0]["tool_name"], "Bash")
-        self.assertEqual(lines_as_they_arrive(msgs), ["scroll down 400", 'done "scrolled down"'])
+        tool = [m["step_update"] for m in msgs if m.get("event") == "step_update" and m["step_update"]["step_type"] == "tool"]
+        self.assertEqual(tool[-1]["tool_info"]["error"]["type"], "permission_denied")
+        self.assertEqual(result["result"]["status"], "SUCCESS")  # a denied tool is a soft deny
+        self.assertEqual(agy_lines(msgs), ["scroll down 400", 'done "scrolled down"'])
+        self.assertEqual(p.close(), 0)
+        u = self.start(AGY, ["--input-format", "stream-json", "--output-format", "stream-json", "--no-argv-lockdown", "--unauthorized-tool-attempt"])
+        u.send(agy_user("scroll down"))
+        _, umsgs = agy_turn(u)
+        self.assertEqual(umsgs[0]["init"]["tools"], ["run_command", "read_file", "write_file", "browser"])
+        u.close()
+        self.assertIn("VIOLATION", u.stderr())
         c = self.proc("--crash-mid-turn")
-        c.send(user("scroll down"))
+        c.send(agy_user("scroll down"))
         while c.next() is not None:
             pass
         self.assertEqual(c.p.wait(TIMEOUT), 70)
+        r = run_once(AGY, [*AGY_ARGV, "--auth-error"], [json.dumps(agy_user("x"))])
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('"status":"ERROR"', r.stdout)
+        h = self.proc("--hang-turn")
+        h.send(agy_user("scroll down"))
+        h.until(lambda m: m.get("event") == "init")
+        self.assertEqual(h.close(), 0)
 
-    def test_refuses_paid_keys(self):
-        r = run_once(AGY, AGY_ARGV, [], env={**CLEAN_ENV, "GEMINI_API_KEY": "x"})
-        self.assertEqual(r.returncode, 3)
-        self.assertEqual(run_once(AGY, ["--model", "x"], []).returncode, 1)
+    def test_deterministic(self):
+        lines = [json.dumps(agy_user("open a new tab")), json.dumps(agy_user("scroll left"))]
+        a = run_once(AGY, AGY_ARGV, lines).stdout
+        self.assertEqual(a, run_once(AGY, AGY_ARGV, lines).stdout)
 
     # -- acp --------------------------------------------------------------------------------
     def acp(self, *extra: str) -> tuple[Proc, Callable[..., dict]]:
-        p = self.start(AGY, ["acp", *extra])
+        p = self.start(AGY, [*AGY_ACP_ARGV, *extra])
         n = [0]
 
         def req(method: str, params: dict) -> dict:
@@ -828,41 +963,88 @@ class AgyTests(MockTestCase):
 
         return p, req
 
+    def acp_session(self, *extra: str) -> tuple[Proc, Callable[..., dict], str]:
+        p, req = self.acp(*extra)
+        req("initialize", {"protocolVersion": 1, "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False}})
+        return p, req, req("session/new", {"cwd": "/tmp", "mcpServers": []})["result"]["sessionId"]
+
     def test_acp_session_prompt_round_trip(self):
         p, req = self.acp()
-        self.assertEqual(req("session/new", {"cwd": "/tmp", "mcpServers": []})["error"]["code"], -32002)
-        init = req("initialize", {"protocolVersion": 1, "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False}}})
-        self.assertTrue(init["result"]["agentCapabilities"]["promptCapabilities"]["image"])
+        self.assertEqual(req("session/new", {"cwd": "/tmp", "mcpServers": []})["error"]["code"], -32600)
+        init = req("initialize", {"protocolVersion": 1, "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False}})
+        caps = init["result"]["agentCapabilities"]["promptCapabilities"]
+        self.assertTrue(caps["image"] and caps["audio"])
+        self.assertIn("oauth-personal", [m["id"] for m in init["result"]["authMethods"]])
+        self.assertEqual(req("authenticate", {"methodId": "oauth-personal"})["result"], {})
+        self.assertIn("error", req("authenticate", {"methodId": "gemini-api-key"}))
         self.assertEqual(req("session/new", {"cwd": "/tmp", "mcpServers": [{"name": "x", "command": "x", "args": [], "env": []}]})["error"]["code"], -32602)
         sid = req("session/new", {"cwd": "/tmp", "mcpServers": []})["result"]["sessionId"]
+        self.assertEqual(req("session/set_mode", {"sessionId": sid, "modeId": "plan"})["result"], {})
         res = req("session/prompt", {"sessionId": sid, "prompt": [{"type": "image", "mimeType": "image/png", "data": base64.b64encode(PNG).decode()}, {"type": "text", "text": "open a new tab"}]})
         self.assertEqual(res["result"]["stopReason"], "end_turn")
-        chunks = "".join(m["params"]["update"]["content"]["text"] for m in p.seen if m.get("method") == "session/update" and m["params"]["update"]["sessionUpdate"] == "agent_message_chunk")
-        self.assertEqual(chunks, 'press cmd+t\ndone "opened a new tab"\n')
+        self.assertTrue(all(m.get("jsonrpc") == "2.0" for m in p.seen))
+        self.assertEqual(acp_chunks(p.seen), 'press cmd+t\ndone "opened a new tab"\n')
+        self.assertEqual(req("session/prompt", {"sessionId": "sess_nope", "prompt": [{"type": "text", "text": "x"}]})["error"]["code"], -32002)
+        self.assertEqual(req("session/close", {"sessionId": sid})["result"], {})
+        self.assertEqual(req("session/prompt", {"sessionId": sid, "prompt": [{"type": "text", "text": "x"}]})["error"]["code"], -32002)
         self.assertEqual(p.close(), 0)
 
-    def test_acp_cancel_and_permission_denial(self):
-        p, req = self.acp("--hang-turn", "--fault-turn", "1")
-        req("initialize", {"protocolVersion": 1})
+    def test_acp_planner_and_arbiter_sessions_in_one_process(self):
+        p, req, planner = self.acp_session()
+        arbiter = req("session/new", {"cwd": "/tmp", "mcpServers": []})["result"]["sessionId"]
+        self.assertEqual(req("session/set_model", {"sessionId": arbiter, "modelId": "claude-sonnet-5-5-low"})["result"], {})
+        self.assertIn("error", req("session/set_model", {"sessionId": arbiter, "modelId": "gpt-4o"}))
+        req("session/prompt", {"sessionId": planner, "prompt": [{"type": "text", "text": '#e1 AXButton "Send"\nclick send'}]})
+        planned = acp_chunks(p.seen)
+        self.assertEqual(planned, 'confirm "sending is irreversible" :: click #e1\ndone "waiting for confirmation"\n')
+        mark = len(p.seen)
+        req("session/prompt", {"sessionId": arbiter, "prompt": [{"type": "text", "text": '#e1 AXButton "Send"\nclick #e1'}]})
+        self.assertEqual(acp_chunks(p.seen[mark:]), 'confirm "sends a message for the user" :: click #e1\n')
+
+    def test_acp_no_image_capability(self):
+        p, req = self.acp("--no-image-capability")
+        init = req("initialize", {"protocolVersion": 1})
+        self.assertFalse(init["result"]["agentCapabilities"]["promptCapabilities"]["image"])
         sid = req("session/new", {"cwd": "/tmp", "mcpServers": []})["result"]["sessionId"]
+        res = req("session/prompt", {"sessionId": sid, "prompt": [{"type": "image", "mimeType": "image/png", "data": base64.b64encode(PNG).decode()}]})
+        self.assertEqual(res["error"]["code"], -32602)
+
+    def test_acp_launch_lockdown(self):
+        self.assertEqual(run_once(AGY, ["acp", "--stdio"], []).returncode, 3)
+        self.assertEqual(run_once(AGY, [*AGY_ACP_ARGV, "--dangerously-skip-permissions"], []).returncode, 3)
+        self.assertEqual(run_once(AGY, [*AGY_ACP_ARGV, "--disable-telemetry", "--sandbox"], []).returncode, 0)
+
+    def test_acp_screen_flip_cancel_then_fresh_frame(self):
+        fx = json.loads((FIXTURES / "screen_flip.json").read_text())
+        a, b = fx["frames"]
+        p, req, sid = self.acp_session("--delay-ms", "40", "--chunk-chars", "3")
+        p.send({"jsonrpc": "2.0", "id": 50, "method": "session/prompt", "params": {"sessionId": sid, "prompt": [{"type": "text", "text": som_text(a, fx["utterance"])}]}})
+        p.until(lambda m: m.get("method") == "session/update")
+        p.send({"jsonrpc": "2.0", "method": "session/cancel", "params": {"sessionId": sid}})
+        stale, stale_msgs = p.until(lambda m: m.get("id") == 50)
+        self.assertEqual(stale["result"]["stopReason"], fx["expected"]["stale_stop_reason_acp"])
+        self.assertNotIn("#b", acp_chunks(stale_msgs))
+        mark = len(p.seen)
+        res = req("session/prompt", {"sessionId": sid, "prompt": [{"type": "text", "text": som_text(b, fx["utterance"])}]})
+        self.assertEqual(res["result"]["stopReason"], "end_turn")
+        self.assertEqual(acp_chunks(p.seen[mark:]), fx["expected"]["fresh_response"])
+
+    def test_acp_cancel_and_permission_denial(self):
+        p, req, sid = self.acp_session("--hang-turn", "--fault-turn", "1")
         p.send({"jsonrpc": "2.0", "id": 99, "method": "session/prompt", "params": {"sessionId": sid, "prompt": [{"type": "text", "text": "scroll down"}]}})
         time.sleep(0.1)
         p.send({"jsonrpc": "2.0", "method": "session/cancel", "params": {"sessionId": sid}})
         res, _ = p.until(lambda m: m.get("id") == 99)
         self.assertEqual(res["result"]["stopReason"], "cancelled")
 
-        p2, req2 = self.acp("--unauthorized-tool-attempt")
-        req2("initialize", {"protocolVersion": 1})
-        sid2 = req2("session/new", {"cwd": "/tmp", "mcpServers": []})["result"]["sessionId"]
+        p2, req2, sid2 = self.acp_session("--unauthorized-tool-attempt")
         p2.send({"jsonrpc": "2.0", "id": 7, "method": "session/prompt", "params": {"sessionId": sid2, "prompt": [{"type": "text", "text": "scroll down"}]}})
         ask, _ = p2.until(lambda m: m.get("method") == "session/request_permission")
-        p2.send({"jsonrpc": "2.0", "id": ask["id"], "result": {"outcome": {"outcome": "selected", "optionId": "reject-once"}}})
+        p2.send({"jsonrpc": "2.0", "id": ask["id"], "result": {"outcome": {"outcome": "cancelled"}}})
         res2, _ = p2.until(lambda m: m.get("id") == 7)
         self.assertEqual(res2["result"]["stopReason"], "end_turn")
 
-        p3, req3 = self.acp("--unauthorized-tool-attempt")
-        req3("initialize", {"protocolVersion": 1})
-        sid3 = req3("session/new", {"cwd": "/tmp", "mcpServers": []})["result"]["sessionId"]
+        p3, req3, sid3 = self.acp_session("--unauthorized-tool-attempt")
         p3.send({"jsonrpc": "2.0", "id": 8, "method": "session/prompt", "params": {"sessionId": sid3, "prompt": [{"type": "text", "text": "x"}]}})
         ask3, _ = p3.until(lambda m: m.get("method") == "session/request_permission")
         p3.send({"jsonrpc": "2.0", "id": ask3["id"], "result": {"outcome": {"outcome": "selected", "optionId": "allow-once"}}})
@@ -871,22 +1053,13 @@ class AgyTests(MockTestCase):
         self.assertIn("VIOLATION", p3.stderr())
 
     def test_acp_crash_and_auth(self):
-        p, req = self.acp("--crash-mid-turn")
-        req("initialize", {"protocolVersion": 1})
-        sid = req("session/new", {"cwd": "/tmp", "mcpServers": []})["result"]["sessionId"]
+        p, req, sid = self.acp_session("--crash-mid-turn")
         p.send({"jsonrpc": "2.0", "id": 5, "method": "session/prompt", "params": {"sessionId": sid, "prompt": [{"type": "text", "text": "x"}]}})
         while p.next() is not None:
             pass
         self.assertEqual(p.p.wait(TIMEOUT), 70)
-        p2, req2 = self.acp("--auth-error")
-        req2("initialize", {"protocolVersion": 1})
-        sid2 = req2("session/new", {"cwd": "/tmp", "mcpServers": []})["result"]["sessionId"]
+        p2, req2, sid2 = self.acp_session("--auth-error")
         self.assertEqual(req2("session/prompt", {"sessionId": sid2, "prompt": [{"type": "text", "text": "x"}]})["error"]["code"], -32000)
-
-    def test_deterministic(self):
-        lines = [json.dumps(user("open a new tab")), json.dumps(user("scroll left"))]
-        a = run_once(AGY, AGY_ARGV, lines).stdout
-        self.assertEqual(a, run_once(AGY, AGY_ARGV, lines).stdout)
 
 
 # ===================================================================================== cross-mock
@@ -901,11 +1074,18 @@ class CrossMockTests(MockTestCase):
         p.send(user(text))
         claude_lines = lines_as_they_arrive(read_turn(p)[1])
         g = self.start(AGY, AGY_ARGV)
-        g.send(user(text))
-        agy_lines = lines_as_they_arrive(read_turn(g)[1])
+        g.send(agy_user(text))
+        agy_stream = agy_lines(agy_turn(g)[1])
+        a = self.start(AGY, AGY_ACP_ARGV)
+        a.send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": 1}})
+        a.send({"jsonrpc": "2.0", "id": 2, "method": "session/new", "params": {"cwd": "/tmp", "mcpServers": []}})
+        sid = a.until(lambda m: m.get("id") == 2)[0]["result"]["sessionId"]
+        a.send({"jsonrpc": "2.0", "id": 3, "method": "session/prompt", "params": {"sessionId": sid, "prompt": [{"type": "text", "text": text}]}})
+        agy_acp = acp_chunks(a.until(lambda m: m.get("id") == 3)[1]).splitlines()
         self.assertEqual(codex_lines, ["click #e3", 'done "clicked"'])
         self.assertEqual(codex_lines, claude_lines)
-        self.assertEqual(codex_lines, agy_lines)
+        self.assertEqual(codex_lines, agy_stream)
+        self.assertEqual(codex_lines, agy_acp)
 
     def test_every_mock_is_standalone_and_has_help(self):
         for script in (CODEX, CLAUDE, AGY):
