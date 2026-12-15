@@ -11,9 +11,15 @@ followed by concrete ways OpenSkydive beats all three at `$0.00` extra API cost.
 |---|---|---|
 | `walidboulanouar/freefall` | commit `2f7aa07` (2026-12-15) | cloned, source read with `sed`/`grep`, nothing executed |
 | `saadkamal/opensky` | commit `c7f018d` (2026-12-15), app v0.7.0 | cloned, source read, `demo/results/*.json` re-computed with `python3 -I` |
-| OpenAI "Meet Skydive" | https://openai.com/index/meet-skydive/ | fetch tool, page copy dated 2026-12-14 |
-| r/LocalLLaMA "Open source Skydive when?" | https://www.reddit.com/r/LocalLLaMA/comments/1yle3yi/open_source_skydive_when/ | **blocked**: Reddit refused this browser (both the page and `.json`). No mirrors or caches were used, so this doc contains **no community sentiment**. Anything here about community pain points would be inference and is left out. |
+| OpenAI "Meet Skydive" | page copy dated 2026-12-14 | fetch tool (raw URL listed below) |
+| r/LocalLLaMA "Open source Skydive when?" | thread `1yle3yi` | **blocked**: Reddit refused this browser (both the page and `.json`). No mirrors or caches were used, so this doc contains **no community sentiment**. Anything here about community pain points would be inference and is left out. |
 | `openai/codex` app-server protocol | `codex-rs/app-server-protocol/src/protocol/common.rs` on `main` | raw file, used to confirm method names |
+
+Reference URLs:
+
+https://openai.com/index/meet-skydive/
+
+https://www.reddit.com/r/LocalLLaMA/comments/1yle3yi/open_source_skydive_when/
 
 Citations are `repo:path:line` against the commits above. `(inferred)` marks reasoning from code rather than a
 single line that proves it. Freefall paths are relative to `freefall/`, Opensky paths to `opensky/`.

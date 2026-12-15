@@ -125,12 +125,11 @@ commands (or the labels of the `#ids` they target) that send, delete, spend mone
 
 ### `codex app-server --stdio`
 
-Read from the source of two shipping clients (not their READMEs), at freefall `2f7aa07` and opensky `c7f018d`:
-[freefall `src/freefall/providers/chatgpt.py`](https://github.com/walidboulanouar/freefall/blob/2f7aa07/src/freefall/providers/chatgpt.py)
-(`CodexClient`, `launch_argv`, `verify_no_mcp`, `ChatGPTProvider.stream`) and its test stub
-`tests/codex_stub.py`, and
-[opensky `app/codex.js`](https://github.com/saadkamal/opensky/blob/c7f018d/app/codex.js) (`Server`,
-`Subscription`) with `app/providers.js` (`codexModels`).
+Read from the source of two shipping clients (not their READMEs), at freefall `2f7aa07` (`src/freefall/providers/chatgpt.py`: `CodexClient`, `launch_argv`, `verify_no_mcp`, `ChatGPTProvider.stream`, and `tests/codex_stub.py`) and opensky `c7f018d` (`app/codex.js`: `Server`, `Subscription`, with `app/providers.js` `codexModels`):
+
+https://github.com/walidboulanouar/freefall/blob/2f7aa07/src/freefall/providers/chatgpt.py
+
+https://github.com/saadkamal/opensky/blob/c7f018d/app/codex.js
 
 | Direction | Message | Mock behaviour |
 | --- | --- | --- |
