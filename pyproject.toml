@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openskydive"
+version = "0.1.0"
+description = "Open-source macOS real-time multimodal voice + screen co-pilot runtime using zero-API-spend subscription CLIs"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+whisper = ["openai-whisper"]
+
+[project.scripts]
+openskydive = "openskydive.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
