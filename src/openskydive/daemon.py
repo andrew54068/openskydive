@@ -171,6 +171,39 @@ class OpenSkydiveDaemon:
             )
             return
 
+        if mtype == "turn/plan":
+            params = msg.get("params") if isinstance(msg.get("params"), dict) else msg
+            text = str(params.get("utterance") or params.get("text") or "").strip()
+            if not text:
+                _send({"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "utterance required"}})
+                return
+            override_mode = params.get("mode")
+            syn = str(params.get("synergy_mode") or "").strip()
+            if syn in ("duet_race", "speculative_race"):
+                self.engine.config.synergy_mode = "speculative_race"
+            elif syn in ("arbiter", "tiered_arbiter"):
+                self.engine.config.synergy_mode = "tiered_arbiter"
+            res = self.engine.execute(
+                text,
+                lang=str(params.get("lang") or "en"),
+                source="text",
+                mode=override_mode if override_mode in VALID_MODES else None,
+            )
+            lines = [s.command for s in res.steps if s.command and s.status not in ("blocked", "refused_by_mode")]
+            _send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "result": {
+                        "status": res.status,
+                        "route": res.route,
+                        "lines": lines,
+                        "result": res.to_dict(),
+                    },
+                }
+            )
+            return
+
         if mtype == "command":
             text = str(msg.get("text") or msg.get("utterance") or "").strip()
             if not text:

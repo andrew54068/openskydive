@@ -78,7 +78,12 @@ class AgyAcpAdapter:
 
     def build_launch_argv(self) -> list[str]:
         if is_mock_command(self.base_command):
-            argv = [*self.base_command, "acp"]
+            argv = [
+                *self.base_command,
+                "acp",
+                "--stdio",
+                "--include-default-customizations=false",
+            ]
             if self.model:
                 argv.extend(["--model", self.model])
             argv.extend(self.extra_args)
@@ -99,16 +104,21 @@ class AgyAcpAdapter:
             extra_env=self.extra_env,
             workdir=self.workdir,
         )
-        init_res = self._rpc(
-            "initialize",
-            {
-                "protocolVersion": 1,
-                "clientCapabilities": {
-                    "fs": {"readTextFile": False, "writeTextFile": False},
+        try:
+            init_res = self._rpc(
+                "initialize",
+                {
+                    "protocolVersion": 1,
+                    "clientCapabilities": {
+                        "fs": {"readTextFile": False, "writeTextFile": False},
+                        "terminal": False,
+                    },
                 },
-            },
-        )
-        self.agent_capabilities = (init_res.get("agentCapabilities") or {})
+            )
+            self.agent_capabilities = init_res.get("agentCapabilities") or {}
+        except BaseException:
+            self.close()
+            raise
 
     def _rpc(self, method: str, params: dict[str, Any], timeout: float = 10.0) -> dict[str, Any]:
         assert self._transport is not None

@@ -38,6 +38,65 @@ class UntrustedExecutableError(PermissionError):
     """Raised when a target binary fails ownership or permission checks."""
 
 
+FORBIDDEN_ENV_EXACT: frozenset[str] = frozenset(
+    {
+        *STRIPPED_API_KEYS,
+        "OPENAI_BASE_URL",
+        "ANTHROPIC_BASE_URL",
+        "CLAUDE_CODE_USE_BEDROCK",
+        "CLAUDE_CODE_USE_VERTEX",
+        "CLAUDE_CODE_USE_FOUNDRY",
+        "GOOGLE_GENAI_USE_VERTEXAI",
+        "GOOGLE_APPLICATION_CREDENTIALS",
+        "GOOGLE_CLOUD_PROJECT",
+    }
+)
+
+WORKER_ENV_ALLOWLIST: frozenset[str] = frozenset(
+    {
+        "HOME",
+        "USER",
+        "LOGNAME",
+        "SHELL",
+        "TMPDIR",
+        "LANG",
+        "TERM",
+        "PATH",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "NO_PROXY",
+        "ALL_PROXY",
+        "https_proxy",
+        "http_proxy",
+        "no_proxy",
+        "all_proxy",
+        "__CF_USER_TEXT_ENCODING",
+        "CODEX_HOME",
+        "CLAUDE_CONFIG_DIR",
+        "PYTHONPATH",
+        "PYTHONDONTWRITEBYTECODE",
+        "OPENSKYDIVE_CONFIG",
+        "OPENSKYDIVE_FIXTURE_MODE",
+        "OPENSKYDIVE_MOCK_FLAGS",
+        "SYSTEMROOT",
+        "WINDIR",
+    }
+)
+
+
+def _is_forbidden_secret_var(name: str) -> bool:
+    up = name.upper()
+    return (
+        name in FORBIDDEN_ENV_EXACT
+        or up in FORBIDDEN_ENV_EXACT
+        or up.endswith("_API_KEY")
+        or up.endswith("_TOKEN")
+        or up.endswith("_SECRET")
+    )
+
+
 def detect_paid_api_keys(env: dict[str, str] | None = None) -> list[str]:
     source = os.environ if env is None else env
     return [k for k in STRIPPED_API_KEYS if source.get(k)]
@@ -51,17 +110,20 @@ def sanitized_worker_env(
     base_env: dict[str, str] | None = None,
     extra: dict[str, str] | None = None,
 ) -> dict[str, str]:
-    """Return a clean subprocess environment with all paid API key variables unconditionally stripped."""
-    src = dict(os.environ if base_env is None else base_env)
-    for key in STRIPPED_API_KEYS:
-        src.pop(key, None)
+    """Build a strict allowlist subprocess environment with zero API keys, tokens, or secrets."""
+    raw_src = os.environ if base_env is None else base_env
+    src: dict[str, str] = {
+        k: v
+        for k, v in raw_src.items()
+        if (k in WORKER_ENV_ALLOWLIST or k.startswith("LC_")) and not _is_forbidden_secret_var(k)
+    }
     if extra:
         for k, v in extra.items():
-            if k in STRIPPED_API_KEYS:
-                raise ValueError(f"Refusing to inject stripped paid API key variable {k!r}")
+            if _is_forbidden_secret_var(k):
+                raise ValueError(f"Refusing to inject stripped paid API key or secret variable {k!r}")
             src[k] = v
     # Sanitize PATH so relative entries like '.' or empty segments are removed
-    raw_path = src.get("PATH", "")
+    raw_path = raw_src.get("PATH", "") if "PATH" not in (extra or {}) else src.get("PATH", "")
     safe_parts = [p for p in raw_path.split(os.pathsep) if p.startswith("/")]
     if not safe_parts:
         safe_parts = [str(d) for d in TRUSTED_BIN_DIRS]
@@ -174,19 +236,28 @@ def parse_agy_usage(output: str) -> QuotaSnapshot:
         except json.JSONDecodeError:
             pass
 
-    def _extract_pool_pct(header_pattern: str) -> float | None:
-        # Match header line + up to 4 following lines belonging to that pool before next section
+    def _extract_pool_pct(header_pattern: str, other_pattern: str) -> float | None:
         lines = text.splitlines()
+        five_h_re = re.compile(r"\b(?:5|five)\s*[- ]?\s*h(?:our)?s?\b", re.IGNORECASE)
+        # First pass: direct single-line tabular format (`Claude and GPT models\tFive Hour Limit Remaining\t13%`)
+        for line in lines:
+            if re.search(header_pattern, line, re.IGNORECASE) and five_h_re.search(line):
+                m_used = re.search(r"(\d+(?:\.\d+)?)\s*%\s*used\b", line, re.IGNORECASE)
+                if m_used:
+                    return max(0.0, round(100.0 - float(m_used.group(1)), 2))
+                m_pct = re.search(r"(\d+(?:\.\d+)?)\s*%", line)
+                if m_pct:
+                    return float(m_pct.group(1))
+        # Second pass: multi-line section format
         for idx, line in enumerate(lines):
             if re.search(header_pattern, line, re.IGNORECASE):
                 window = [line]
-                for nxt in lines[idx + 1 : idx + 5]:
-                    if re.search(r"(?:Gemini\s+Models|Claude\s+(?:and|&)\s+GPT\s+models)", nxt, re.IGNORECASE):
+                for nxt in lines[idx + 1 : idx + 6]:
+                    if re.search(other_pattern, nxt, re.IGNORECASE):
                         break
                     window.append(nxt)
                 blob = " | ".join(window)
-                # Prefer explicit 5h / 5-hour line if present
-                five_h = next((w for w in window if re.search(r"\b5\s*[- ]?\s*h(?:our)?s?\b", w, re.IGNORECASE)), blob)
+                five_h = next((w for w in window if five_h_re.search(w)), blob)
                 m_rem = re.search(r"(\d+(?:\.\d+)?)\s*%\s*(?:remaining|left)\b", five_h, re.IGNORECASE)
                 if m_rem:
                     return float(m_rem.group(1))
@@ -201,8 +272,10 @@ def parse_agy_usage(output: str) -> QuotaSnapshot:
                     return float(m_any.group(1))
         return None
 
-    claude_pct = _extract_pool_pct(r"Claude\s+(?:and|&)\s+GPT\s+models")
-    gemini_pct = _extract_pool_pct(r"Gemini\s+Models")
+    claude_re = r"Claude\s+(?:and|&)\s+GPT\s+models"
+    gemini_re = r"Gemini\s+Models"
+    claude_pct = _extract_pool_pct(claude_re, gemini_re)
+    gemini_pct = _extract_pool_pct(gemini_re, claude_re)
     return QuotaSnapshot(
         claude_gpt_5h_remaining_pct=claude_pct,
         gemini_5h_remaining_pct=gemini_pct,

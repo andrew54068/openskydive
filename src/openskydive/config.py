@@ -44,14 +44,14 @@ def default_config_path() -> Path:
 class OpenSkydiveConfig:
     mode: str = "background"
     drive_enabled: bool = False
-    synergy_mode: str = "tiered_arbiter"
+    synergy_mode: str = "speculative_race"
     primary_lane: str = "agy:gemini-4-hydrogen-low"
     arbiter_lane: str = "agy:claude-sonnet-5-5-low"
     fallback_lanes: list[str] = field(default_factory=lambda: list(DEFAULT_FALLBACK_LANES))
     local_tts: bool = False
     tts_voice: str = "Samantha"
-    vad_pause_ms: int = 260
-    speculative_stt_ms: int = 120
+    vad_pause_ms: int = 240
+    speculative_stt_ms: int = 100
     privacy_excluded_bundles: list[str] = field(
         default_factory=lambda: list(DEFAULT_PRIVACY_EXCLUDED_BUNDLES)
     )
@@ -102,6 +102,10 @@ class OpenSkydiveConfig:
             raise ValueError("Config payload must be a JSON object")
         known = {f.name for f in dataclasses.fields(cls)}
         filtered = {k: v for k, v in raw.items() if k in known}
+        if filtered.get("synergy_mode") == "duet_race":
+            filtered["synergy_mode"] = "speculative_race"
+        elif filtered.get("synergy_mode") in ("arbiter", "hydrogen_claude_arbiter"):
+            filtered["synergy_mode"] = "tiered_arbiter"
         if "fallback_lanes" in filtered and isinstance(filtered["fallback_lanes"], tuple):
             filtered["fallback_lanes"] = list(filtered["fallback_lanes"])
         if "privacy_excluded_bundles" in filtered and isinstance(

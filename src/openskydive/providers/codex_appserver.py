@@ -150,66 +150,66 @@ class CodexAppServerAdapter:
             extra_env=self.extra_env,
             workdir=self.workdir,
         )
-
-        # 1. initialize with experimentalApi: True (required for dynamicTools)
-        self._rpc(
-            "initialize",
-            {
-                "clientInfo": {
-                    "name": "openskydive",
-                    "title": "OpenSkydive",
-                    "version": "0.1.0",
+        try:
+            # 1. initialize with experimentalApi: True (required for dynamicTools)
+            self._rpc(
+                "initialize",
+                {
+                    "clientInfo": {
+                        "name": "openskydive",
+                        "title": "OpenSkydive",
+                        "version": "0.1.0",
+                    },
+                    "capabilities": {"experimentalApi": True},
                 },
-                "capabilities": {"experimentalApi": True},
-            },
-        )
-        self._transport.send_json({"method": "initialized"})
-
-        # 2. Verify ChatGPT subscription login (never API-key billing)
-        acct_res = self._rpc("account/read", {"refreshToken": False})
-        acct = acct_res.get("account")
-        if not isinstance(acct, dict) or acct.get("type") != "chatgpt":
-            self.close()
-            raise SubscriptionAuthError(
-                f"Codex app-server requires ChatGPT subscription login (got account={acct!r})"
             )
-        self.account_info = acct
+            self._transport.send_json({"method": "initialized"})
 
-        # 3. Verify zero live MCP tools across all pages
-        cursor: str | None = None
-        for _ in range(50):
-            params: dict[str, Any] = {"detail": "toolsAndAuthOnly"}
-            if cursor is not None:
-                params["cursor"] = cursor
-            page = self._rpc("mcpServerStatus/list", params)
-            for srv in page.get("data") or []:
-                tools = srv.get("tools") or {}
-                if tools:
-                    self.close()
-                    raise LockdownViolationError(
-                        f"Codex app-server has active MCP tools on server {srv.get('name')!r}: {list(tools)}"
-                    )
-            cursor = page.get("nextCursor")
-            if not cursor:
-                break
+            # 2. Verify ChatGPT subscription login (never API-key billing)
+            acct_res = self._rpc("account/read", {"refreshToken": False})
+            acct = acct_res.get("account")
+            if not isinstance(acct, dict) or acct.get("type") != "chatgpt":
+                raise SubscriptionAuthError(
+                    f"Codex app-server requires ChatGPT subscription login (got account={acct!r})"
+                )
+            self.account_info = acct
 
-        # 4. Start locked-down ephemeral read-only thread with single openskydive_commands dynamicTool
-        thread_params: dict[str, Any] = {
-            "sandbox": "read-only",
-            "approvalPolicy": "never",
-            "ephemeral": True,
-            "dynamicTools": [OPENSKYDIVE_DYNAMIC_TOOL],
-            "config": {"web_search": "disabled"},
-            "cwd": str(self.workdir),
-        }
-        if self.model:
-            thread_params["model"] = self.model
-        thread_res = self._rpc("thread/start", thread_params)
-        tid = (thread_res.get("thread") or {}).get("id")
-        if not isinstance(tid, str) or not tid:
+            # 3. Verify zero live MCP tools across all pages
+            cursor: str | None = None
+            for _ in range(50):
+                params: dict[str, Any] = {"detail": "toolsAndAuthOnly"}
+                if cursor is not None:
+                    params["cursor"] = cursor
+                page = self._rpc("mcpServerStatus/list", params)
+                for srv in page.get("data") or []:
+                    tools = srv.get("tools") or {}
+                    if tools:
+                        raise LockdownViolationError(
+                            f"Codex app-server has active MCP tools on server {srv.get('name')!r}: {list(tools)}"
+                        )
+                cursor = page.get("nextCursor")
+                if not cursor:
+                    break
+
+            # 4. Start locked-down ephemeral read-only thread with single openskydive_commands dynamicTool
+            thread_params: dict[str, Any] = {
+                "sandbox": "read-only",
+                "approvalPolicy": "never",
+                "ephemeral": True,
+                "dynamicTools": [OPENSKYDIVE_DYNAMIC_TOOL],
+                "config": {"web_search": "disabled"},
+                "cwd": str(self.workdir),
+            }
+            if self.model:
+                thread_params["model"] = self.model
+            thread_res = self._rpc("thread/start", thread_params)
+            tid = (thread_res.get("thread") or {}).get("id")
+            if not isinstance(tid, str) or not tid:
+                raise ProviderError(f"Invalid thread/start response: {thread_res}")
+            self._thread_id = tid
+        except BaseException:
             self.close()
-            raise ProviderError(f"Invalid thread/start response: {thread_res}")
-        self._thread_id = tid
+            raise
 
     def cancel(self) -> None:
         """Send instant `turn/interrupt` mid-turn."""

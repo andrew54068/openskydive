@@ -56,6 +56,7 @@ class AgyStreamAdapter:
         self._ctrl_seq = 0
         self._state_lock = threading.Lock()
         self._latest_frame_id: str | None = None
+        self._preempt_prompt: str | None = None
         self._cancelled = threading.Event()
         self.session_meta: dict[str, Any] = {}
 
@@ -81,6 +82,11 @@ class AgyStreamAdapter:
         if is_mock_command(self.base_command):
             argv = [
                 *self.base_command,
+                "--disable-slash-commands",
+                "--mode",
+                "plan",
+                "--settings",
+                json.dumps({"permissions": {"deny": ["*"]}}, separators=(",", ":")),
                 "--input-format",
                 "stream-json",
                 "--output-format",
@@ -103,9 +109,8 @@ class AgyStreamAdapter:
 
     @staticmethod
     def format_user_envelope(prompt_text: str) -> dict[str, Any]:
-        """Dual-compatible user envelope accepted by both real `agy` (`event`) and mock (`type`)."""
+        """Real `agy` and Wave-1 spec user envelope (`event: "user"`)."""
         return {
-            "type": "user",
             "event": "user",
             "message": {
                 "role": "user",
@@ -114,30 +119,21 @@ class AgyStreamAdapter:
         }
 
     def preempt_with_frame(self, new_prompt_text: str, frame_id: str | None = None) -> None:
-        """Submit a newer frame mid-turn, immediately superseding any stale in-flight frame."""
-        self.start()
-        assert self._transport is not None
+        """Cancel the stale in-flight stream-json worker and schedule `new_prompt_text` on a fresh worker.
+
+        Per `research/wire-protocols.md` §3.1, `agy -p --input-format stream-json` has no in-stream
+        interrupt (sending `control_request` exits 2), so mid-utterance screen-flip cancellation kills
+        the stale worker immediately and respawns a clean session with the fresh frame.
+        """
         fid = frame_id or extract_frame_id(new_prompt_text)
         with self._state_lock:
             self._latest_frame_id = fid
-        self._transport.send_json(self.format_user_envelope(new_prompt_text))
+            self._preempt_prompt = new_prompt_text
+        self.close()
 
     def cancel(self) -> None:
         self._cancelled.set()
-        if self._transport is not None and self._transport.alive:
-            with self._state_lock:
-                self._ctrl_seq += 1
-                req_id = f"agy_int_{self._ctrl_seq}"
-            try:
-                self._transport.send_json(
-                    {
-                        "type": "control_request",
-                        "request_id": req_id,
-                        "request": {"subtype": "interrupt"},
-                    }
-                )
-            except ProviderError:
-                pass
+        self.close()
 
     def _is_stale_frame(self, turn_frame_id: str | None) -> bool:
         with self._state_lock:
@@ -200,11 +196,43 @@ class AgyStreamAdapter:
                 _deliver(ready)
 
         while True:
-            msg = self._transport.next_json(timeout=timeout)
+            tx = self._transport
+            msg = tx.next_json(timeout=timeout) if tx is not None else None
             if msg is None:
-                rc = self._transport.proc.poll()
+                if self._is_stale_frame(expected_frame_id):
+                    total_ms = (time.perf_counter() - t0) * 1000.0
+                    with self._state_lock:
+                        sup_by = self._latest_frame_id
+                    return TurnResult(
+                        provider=self.provider_name,
+                        model=self.model,
+                        lines=[],
+                        raw_text="",
+                        cancelled=False,
+                        superseded=True,
+                        frame_id=expected_frame_id,
+                        superseded_by_frame_id=sup_by,
+                        stop_reason="superseded",
+                        ttfa_ms=round(ttfa_ms or total_ms, 3),
+                        total_ms=round(total_ms, 3),
+                    )
+                if self._cancelled.is_set():
+                    total_ms = (time.perf_counter() - t0) * 1000.0
+                    return TurnResult(
+                        provider=self.provider_name,
+                        model=self.model,
+                        lines=[],
+                        raw_text="",
+                        cancelled=True,
+                        frame_id=expected_frame_id,
+                        stop_reason="cancelled",
+                        ttfa_ms=round(ttfa_ms or total_ms, 3),
+                        total_ms=round(total_ms, 3),
+                    )
+                rc = tx.proc.poll() if tx is not None else -1
+                err_txt = tx.stderr_text() if tx is not None else "transport closed"
                 raise ProviderError(
-                    f"agy stream-json worker exited mid-turn (code={rc}): {self._transport.stderr_text()}"
+                    f"agy stream-json worker exited mid-turn (code={rc}): {err_txt}"
                 )
 
             mtype = msg.get("type")
@@ -332,17 +360,18 @@ class AgyStreamAdapter:
         timeout: float = 15.0,
     ) -> TurnResult:
         """Send one prompt turn and stream lines. If preempted mid-turn by a newer `frame_id`,
-        discards stale lines and returns the fresh turn's result."""
-        self.start()
-        assert self._transport is not None
+        kills the stale worker, discards stale lines, and runs the fresh turn on a respawned worker."""
         self._cancelled.clear()
         fid = extract_frame_id(prompt_text)
         with self._state_lock:
             self._latest_frame_id = fid
+            self._preempt_prompt = None
 
-        self._transport.send_json(self.format_user_envelope(prompt_text))
-
+        current_prompt = prompt_text
         while True:
+            self.start()
+            assert self._transport is not None
+            self._transport.send_json(self.format_user_envelope(current_prompt))
             result = self._read_single_turn(
                 expected_frame_id=fid,
                 on_line=on_line,
@@ -353,8 +382,12 @@ class AgyStreamAdapter:
             on_first_delta = None
             if result.superseded and follow_preemption:
                 with self._state_lock:
+                    next_prompt = self._preempt_prompt
+                    self._preempt_prompt = None
                     fid = result.superseded_by_frame_id or self._latest_frame_id
-                continue
+                if next_prompt:
+                    current_prompt = next_prompt
+                    continue
             return result
 
     def arbitrate(self, review_prompt: str, timeout: float = 10.0) -> list[str]:

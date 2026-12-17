@@ -42,8 +42,9 @@ def stripped_env() -> dict[str, str]:
         k: v
         for k, v in os.environ.items()
         if k not in FORBIDDEN_ENV_KEYS
-        and not k.endswith("_API_KEY")
-        and not k.endswith("_SECRET")
+        and not k.upper().endswith("_API_KEY")
+        and not k.upper().endswith("_TOKEN")
+        and not k.upper().endswith("_SECRET")
     }
     env["OPENSKYDIVE_FIXTURE_MODE"] = "1"
     env["PYTHONPATH"] = str(REPO_ROOT / "src")
@@ -95,6 +96,7 @@ def main() -> int:
         ("corpora_unit_tests", [sys.executable, "-m", "unittest", "corpora/test_validate_corpora.py"]),
         ("research_json_examples", [sys.executable, "research/check_json_examples.py"]),
         ("mock_stdio_servers", [sys.executable, "-m", "unittest", "discover", "-s", "mocks", "-p", "test_*.py"]),
+        ("benchmark_unit_tests", [sys.executable, "-m", "unittest", "discover", "-s", "benchmarks", "-p", "test_*.py"]),
     ]:
         r = run_cmd(cmd, env)
         ok = r.returncode == 0
@@ -173,7 +175,7 @@ def main() -> int:
             env=env,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
             text=True,
         )
         assert proc.stdin and proc.stdout
@@ -204,10 +206,11 @@ def main() -> int:
         sess_res, _ = acp_wait(2)
         sid = sess_res["result"]["sessionId"]
         # Mid-utterance screen flip: cancel stale frame_a turn, send fresh frame_b turn!
-        fa = flip_fixture["frame_a"]
-        fb = flip_fixture["frame_b"]
-        fa_text = f"frame_id={fa['frame_id']}\n" + "\n".join(fa["som"]) + f"\n{flip_fixture['utterance']}"
-        fb_text = f"frame_id={fb['frame_id']}\n" + "\n".join(fb["som"]) + f"\n{flip_fixture['utterance']}"
+        fa, fb = flip_fixture["frames"]
+        fa_rows = [f'#{eid} {role} "{lbl}"' for eid, role, lbl in fa["elements"]]
+        fb_rows = [f'#{eid} {role} "{lbl}"' for eid, role, lbl in fb["elements"]]
+        fa_text = "\n".join([f"frame_id={fa['frame_id']}", *fa_rows, flip_fixture["utterance"]])
+        fb_text = "\n".join([f"frame_id={fb['frame_id']}", *fb_rows, flip_fixture["utterance"]])
         acp_send({"jsonrpc": "2.0", "id": 3, "method": "session/prompt", "params": {"sessionId": sid, "prompt": [{"type": "text", "text": fa_text}]}})
         acp_send({"jsonrpc": "2.0", "method": "session/cancel", "params": {"sessionId": sid}})
         acp_wait(3)
@@ -218,7 +221,7 @@ def main() -> int:
         proc.stdin.close()
         proc.wait(timeout=5)
         fresh_lines = [ln.strip() for ln in fresh_out.splitlines() if ln.strip()]
-        ok_flip = fresh_lines == flip_fixture["expected_fresh_lines"]
+        ok_flip = fresh_lines == fb["expected_planner_lines"]
         if ok_flip:
             flip_hits += 1
         latest_records.append(

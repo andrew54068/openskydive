@@ -677,3 +677,34 @@ class FixtureDesktop:
 
         self._bump_frame()
         return decision, ev
+
+
+def simulate_human_takeover_trial() -> dict[str, float | int]:
+    """Run an active multi-step synthetic actuation batch and inject human physical takeover mid-batch.
+
+    Returns `{"stop_latency_ms": float, "trailing_events": int}` proving `< 50 ms` halt and `0`
+    trailing synthetic events after takeover.
+    """
+    desktop = FixtureDesktop()
+    batch = [
+        "click #ax_search",
+        'type "quarterly report"',
+        "scroll down 400",
+        "press ctrl+tab",
+        "scroll down 150",
+    ]
+    # Execute first two synthetic commands before user grabs mouse/keyboard
+    desktop.apply_action(batch[0], mode="drive", drive_enabled=True)
+    desktop.apply_action(batch[1], mode="drive", drive_enabled=True)
+    count_before = len(desktop.actuated_events)
+
+    ev = desktop.takeover.trigger_human_takeover(kind="mouse_move")
+    # Attempt remaining queued commands after takeover — all must be dropped (0 trailing events)
+    for remaining_cmd in batch[2:]:
+        desktop.apply_action(remaining_cmd, mode="drive", drive_enabled=True)
+    trailing = len(desktop.actuated_events) - count_before
+    return {
+        "stop_latency_ms": round(float(ev.latency_ms), 4),
+        "trailing_events": int(trailing),
+    }
+

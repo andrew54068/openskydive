@@ -147,7 +147,7 @@ class ClaudeStreamAdapter:
         if isinstance(mcp_servers, list) and mcp_servers:
             raise LockdownViolationError(f"Claude session started with active MCP servers: {mcp_servers}")
         api_key_src = init_msg.get("apiKeySource")
-        if api_key_src not in (None, "none"):
+        if api_key_src not in (None, "none", "oauth"):
             raise LockdownViolationError(
                 f"Claude session reported non-subscription apiKeySource={api_key_src!r}"
             )
