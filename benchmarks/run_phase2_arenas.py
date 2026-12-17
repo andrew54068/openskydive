@@ -334,7 +334,7 @@ class WarmAgyStreamClient:
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,  # never read: a PIPE deadlocks once agy fills it (#6)
             text=True,
             env=env,
             cwd=str(TMP_DIR),
@@ -391,7 +391,7 @@ class WarmAgyACPClient:
             ["agy", "acp", "--stdio", "--include-default-customizations=false"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,  # never read: a PIPE deadlocks once agy fills it (#6)
             text=True,
             env=env,
             cwd=str(TMP_DIR),
@@ -498,7 +498,7 @@ def run_fork1_ipc(env: dict[str, str], n_runs: int = 15) -> list[dict[str, Any]]
             ],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,  # never read: a PIPE deadlocks once agy fills it (#6)
             text=True,
             env=env,
             cwd=str(TMP_DIR),
