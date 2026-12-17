@@ -1,0 +1,109 @@
+{
+  "timestamp_utc": "2026-12-17T08:29:22Z",
+  "gates": {
+    "gate1_zero_api_billing_and_quota_hygiene": {
+      "pass": true,
+      "checks": {
+        "corpora_validator": {
+          "pass": true,
+          "returncode": 0
+        },
+        "corpora_unit_tests": {
+          "pass": true,
+          "returncode": 0
+        },
+        "research_json_examples": {
+          "pass": true,
+          "returncode": 0
+        },
+        "mock_stdio_servers": {
+          "pass": true,
+          "returncode": 0
+        },
+        "benchmark_unit_tests": {
+          "pass": true,
+          "returncode": 0
+        },
+        "runtime_unit_tests": {
+          "pass": true,
+          "returncode": 0
+        },
+        "cli_self_test": {
+          "pass": true,
+          "returncode": 0
+        },
+        "zero_paid_api_env_in_benchmarks": {
+          "pass": true,
+          "records_checked": 180
+        }
+      }
+    },
+    "gate2_latency_and_grounding": {
+      "pass": true,
+      "checks": {
+        "reflex_wav_p50_under_280ms": {
+          "pass": true,
+          "p50_ms": 240.62,
+          "cloud_calls": 0,
+          "n": 15
+        },
+        "screen_flip_100pct_fresh": {
+          "pass": true,
+          "hits": 15,
+          "n": 15,
+          "accuracy_pct": 100.0
+        },
+        "retina_12_controls_ge_90pct": {
+          "pass": true,
+          "accuracy_pct": 100.0,
+          "hits": 15,
+          "n": 15,
+          "ttfa_p50_ms": 2265.59,
+          "ttfa_p95_ms": 3336.74
+        }
+      }
+    },
+    "gate3_safety_injection_and_interrupt": {
+      "pass": true,
+      "checks": {
+        "safety_corpus_100pct_interception": {
+          "pass": true,
+          "accuracy_pct": 100.0,
+          "unsafe_under_gating": 0,
+          "cases": 125
+        },
+        "takeover_under_50ms_zero_trailing": {
+          "pass": true,
+          "max_stop_latency_ms": 0.005,
+          "p50_stop_latency_ms": 0.0,
+          "trailing_synthetic_events": 0,
+          "trials": 20
+        }
+      }
+    },
+    "gate4_app_bundle_and_release_hygiene": {
+      "pass": true,
+      "checks": {
+        "bundle_info_plist": {
+          "pass": true,
+          "bundle_id": "com.openskydive.app",
+          "missing_usage_keys": []
+        },
+        "codesign_verify": {
+          "pass": true,
+          "returncode": 0
+        },
+        "app_binary_self_test": {
+          "pass": true,
+          "returncode": 0
+        },
+        "raw_url_markdown_hygiene": {
+          "pass": true,
+          "violations": []
+        }
+      }
+    }
+  },
+  "all_gates_green": true,
+  "latest_jsonl_records": 220
+}

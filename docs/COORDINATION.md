@@ -21,6 +21,12 @@ This repository runs two complementary autonomous agent streams in parallel:
        - `mocks/mock_agy_stream_json.py` (implementing `agy --input-format stream-json --output-format stream-json`).
      - **Recurring 60–90 Minute Adversarial PR & `main` Reviews:** Inspects new commits pushed to `main`, hunts for race conditions, Retina point-vs-pixel scaling bugs, zombie daemon leaks, safety-gate bypasses, and visual prompt-injection vulnerabilities, and files reproducible GitHub Issues or targeted `duet/fix-*` PRs.
 
+## Verification & CI Policy (Zero Actions Quota Exhaustion)
+
+- GitHub Actions (`.github/workflows/ci.yml`) is configured for **manual `workflow_dispatch` only** so routine pushes and `duet/*` PRs consume `0` GitHub Actions minutes.
+- **Cloud / Remote Agents (Linux or isolated sandbox):** Verify every change with `bash scripts/local-ci.sh --portable` before opening or updating a PR.
+- **Local macOS Orchestrator (Apple Silicon):** Verify full portable + Swift 6 XCTest + signed `dist/OpenSkydive.app` + Phase 4 gate checks via `heavy sh scripts/local-ci.sh` (capped at 2 workers, 0 TCC prompts).
+
 ## Shared Line-Streaming Action Grammar (v1 Draft Contract)
 
 Planners emit one command per line (`\n`-terminated) so the executor can validate and dispatch line 1 while line 2 is still streaming:
