@@ -6,12 +6,18 @@ public enum RuntimeEnvironment {
         "OPENAI_API_KEY",
         "ANTHROPIC_API_KEY",
         "ANTHROPIC_AUTH_TOKEN",
+        "CLAUDE_API_KEY",
         "GEMINI_API_KEY",
         "GOOGLE_API_KEY",
         "OPENROUTER_API_KEY",
         "AI_GATEWAY_API_KEY",
         "CODEX_API_KEY",
-        "DEEPSEEK_API_KEY"
+        "DEEPSEEK_API_KEY",
+        "AZURE_OPENAI_API_KEY",
+        "XAI_API_KEY",
+        "MISTRAL_API_KEY",
+        "GROQ_API_KEY",
+        "TOGETHER_API_KEY"
     ]
 
     /// Monotonic uptime nanoseconds for sub-millisecond telemetry and takeover latency checks.

@@ -577,20 +577,28 @@ final class OpenSkydiveCoreTests: XCTestCase {
             "HOME": "/Users/test",
             "OPENAI_API_KEY": "sk-1",
             "ANTHROPIC_API_KEY": "sk-ant-2",
+            "ANTHROPIC_AUTH_TOKEN": "at-8",
+            "CLAUDE_API_KEY": "cl-10",
             "GEMINI_API_KEY": "gem-3",
+            "GOOGLE_API_KEY": "gk-9",
             "OPENROUTER_API_KEY": "or-4",
             "AI_GATEWAY_API_KEY": "gw-5",
             "CODEX_API_KEY": "cx-6",
             "DEEPSEEK_API_KEY": "ds-7",
-            "ANTHROPIC_AUTH_TOKEN": "at-8",
-            "GOOGLE_API_KEY": "gk-9"
+            "AZURE_OPENAI_API_KEY": "az-11",
+            "XAI_API_KEY": "xai-12",
+            "MISTRAL_API_KEY": "mis-13",
+            "GROQ_API_KEY": "gq-14",
+            "TOGETHER_API_KEY": "tg-15"
         ]
-        XCTAssertTrue(DaemonClient.hasPaidAPIKeys(in: ["ANTHROPIC_AUTH_TOKEN": "at-8"]))
-        XCTAssertTrue(DaemonClient.hasPaidAPIKeys(in: ["GOOGLE_API_KEY": "gk-9"]))
+        for key in RuntimeEnvironment.strippedPaidAPIEnvKeys {
+            XCTAssertTrue(DaemonClient.hasPaidAPIKeys(in: [key: "test-val"]), "Expected \(key) to be detected")
+        }
         let sanitized = DaemonClient.sanitizedEnvironment(from: pollutedEnv)
         XCTAssertFalse(DaemonClient.hasPaidAPIKeys(in: sanitized))
-        XCTAssertNil(sanitized["ANTHROPIC_AUTH_TOKEN"])
-        XCTAssertNil(sanitized["GOOGLE_API_KEY"])
+        for key in RuntimeEnvironment.strippedPaidAPIEnvKeys {
+            XCTAssertNil(sanitized[key], "Expected \(key) to be stripped")
+        }
         XCTAssertEqual(sanitized["HOME"], "/Users/test")
     }
 
@@ -748,5 +756,78 @@ final class OpenSkydiveCoreTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testExternalDaemonChattyStderrDoesNotDeadlock() throws {
+        let scriptPath = "/tmp/openskydive-chatty-daemon-\(UUID().uuidString).py"
+        let scriptURL = URL(fileURLWithPath: scriptPath)
+        let pyScript = """
+        #!/usr/bin/env python3
+        import json, sys
+        _ = sys.stdin.readline()
+        sys.stderr.write("w" * 200000)
+        sys.stderr.flush()
+        sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"lines": ["click #TabActivity", "done \\"ok\\""]}}) + "\\n")
+        sys.stdout.flush()
+        """
+        try pyScript.write(to: scriptURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scriptPath)
+        defer { try? FileManager.default.removeItem(at: scriptURL) }
+
+        let daemon = DaemonClient()
+        defer { daemon.cancelActiveTurn() }
+        let cfg = AppConfig(mode: .background)
+        let resultBox = OSAllocatedUnfairLock<DaemonTurnResult?>(initialState: nil)
+        let doneExp = expectation(description: "chatty daemon turn completes without stderr pipe deadlock")
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let res = daemon.planTurn(
+                utterance: "open activity tab",
+                config: cfg,
+                environmentOverride: [
+                    "PATH": "/usr/bin:/bin",
+                    "OPENSKYDIVE_DAEMON_BIN": scriptPath
+                ],
+                allowExternalDaemonInTests: true
+            )
+            resultBox.withLock { $0 = res }
+            doneExp.fulfill()
+        }
+
+        wait(for: [doneExp], timeout: 10.0)
+        let res = try XCTUnwrap(resultBox.withLock { $0 })
+        XCTAssertTrue(res.usedCloudDaemon)
+        XCTAssertEqual(res.commands.first, .click(target: .elementID("TabActivity"), button: .left))
+    }
+
+    func testTargetSandboxSkipsExternalDaemon() throws {
+        let scriptPath = "/tmp/openskydive-sandbox-skip-\(UUID().uuidString).py"
+        let scriptURL = URL(fileURLWithPath: scriptPath)
+        let pyScript = """
+        #!/usr/bin/env python3
+        import json, sys
+        _ = sys.stdin.readline()
+        sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"lines": ["say \\"EXTERNAL_DAEMON\\"", "done \\"external\\""]}}) + "\\n")
+        sys.stdout.flush()
+        """
+        try pyScript.write(to: scriptURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scriptPath)
+        defer { try? FileManager.default.removeItem(at: scriptURL) }
+
+        let daemon = DaemonClient()
+        let cfg = AppConfig(mode: .background)
+        let res = daemon.planTurn(
+            utterance: "open activity tab",
+            config: cfg,
+            targetSandbox: true,
+            environmentOverride: [
+                "PATH": "/usr/bin:/bin",
+                "OPENSKYDIVE_DAEMON_BIN": scriptPath
+            ],
+            allowExternalDaemonInTests: true
+        )
+        XCTAssertFalse(res.usedCloudDaemon)
+        XCTAssertFalse(res.commands.contains(.say(text: "EXTERNAL_DAEMON")))
+        XCTAssertEqual(res.commands.first, .click(target: .elementID("TabActivity"), button: .left))
     }
 }

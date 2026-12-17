@@ -183,13 +183,62 @@ class OpenSkydiveDaemon:
                 self.engine.config.synergy_mode = "speculative_race"
             elif syn in ("arbiter", "tiered_arbiter"):
                 self.engine.config.synergy_mode = "tiered_arbiter"
+            front_app = params.get("frontmost_app")
+            front_bundle = params.get("frontmost_bundle_id")
+            raw_elements = params.get("elements")
+            if (
+                (isinstance(front_app, str) and front_app.strip())
+                or (isinstance(front_bundle, str) and front_bundle.strip())
+                or (isinstance(raw_elements, list) and any(isinstance(item, dict) for item in raw_elements))
+            ):
+                with self._lock:
+                    if isinstance(front_app, str) and front_app.strip():
+                        self.engine.desktop.frontmost_app = front_app.strip()
+                    if isinstance(front_bundle, str) and front_bundle.strip():
+                        self.engine.desktop.frontmost_bundle_id = front_bundle.strip()
+                    if isinstance(raw_elements, list):
+                        mapped_elements: list[dict[str, Any]] = []
+                        for item in raw_elements:
+                            if not isinstance(item, dict):
+                                continue
+                            eid = str(item.get("id") or "").strip()
+                            if not eid:
+                                continue
+                            label = str(item.get("label") if item.get("label") is not None else (item.get("title") or ""))
+                            raw_frame = item.get("frame")
+                            if isinstance(raw_frame, (list, tuple)) and len(raw_frame) == 4:
+                                frame = [float(v) for v in raw_frame]
+                            else:
+                                frame = [0.0, 0.0, 40.0, 24.0]
+                            mapped_elements.append(
+                                {
+                                    "id": eid,
+                                    "has_ax": bool(item.get("has_ax", True)),
+                                    "role": str(item.get("role") or "AXUnknown"),
+                                    "label": label,
+                                    "title": label,
+                                    "app": str(item.get("app") or self.engine.desktop.frontmost_app),
+                                    "bundle_id": str(item.get("bundle_id") or self.engine.desktop.frontmost_bundle_id),
+                                    "frame": frame,
+                                    "z": int(item.get("z") if item.get("z") is not None else item.get("z_index", 1)),
+                                    "enabled": bool(item.get("enabled", True)),
+                                    "blocker": bool(item.get("blocker", False)),
+                                }
+                            )
+                        if mapped_elements:
+                            self.engine.desktop.elements = mapped_elements
+                    self.engine.desktop._bump_frame()
             res = self.engine.execute(
                 text,
                 lang=str(params.get("lang") or "en"),
                 source="text",
                 mode=override_mode if override_mode in VALID_MODES else None,
             )
-            lines = [s.command for s in res.steps if s.command and s.status not in ("blocked", "refused_by_mode")]
+            lines = [
+                s.command
+                for s in res.steps
+                if s.command and s.status not in ("blocked", "mode_refused", "refused_by_mode", "halted")
+            ]
             _send(
                 {
                     "jsonrpc": "2.0",

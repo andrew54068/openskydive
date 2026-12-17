@@ -150,6 +150,54 @@ class DaemonAndMcpTests(unittest.TestCase):
         telem_data = json.loads(telem["content"][0]["text"])
         self.assertGreaterEqual(telem_data["summary"]["trials"], 2)
 
+    def test_turn_plan_filters_mode_refused_and_grounds_live_elements(self) -> None:
+        daemon = OpenSkydiveDaemon(use_mocks=True)
+        self.addCleanup(daemon.close)
+        emitted: list[dict] = []
+
+        # 1. Guide mode refuses actuating scroll reflex -> mode_refused omitted from result.lines
+        daemon.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "turn/plan",
+                "params": {"utterance": "scroll down", "mode": "guide"},
+            },
+            emitted.append,
+        )
+        res1 = emitted[-1]["result"]
+        self.assertEqual(res1["status"], "mode_refused")
+        self.assertEqual(res1["lines"], [])
+
+        # 2. Live AX elements & app context ingested -> grounded against injected element ID
+        daemon.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "turn/plan",
+                "params": {
+                    "utterance": "click Compose",
+                    "mode": "background",
+                    "frontmost_app": "Mail",
+                    "frontmost_bundle_id": "com.apple.mail",
+                    "elements": [
+                        {
+                            "id": "e42",
+                            "role": "AXButton",
+                            "label": "Compose",
+                            "frame": [100, 120, 90, 30],
+                            "enabled": True,
+                        }
+                    ],
+                },
+            },
+            emitted.append,
+        )
+        res2 = emitted[-1]["result"]
+        self.assertEqual(res2["status"], "completed")
+        self.assertEqual(res2["lines"], ["click #e42", 'done "clicked"'])
+        self.assertEqual(daemon.engine.desktop.frontmost_bundle_id, "com.apple.mail")
+
 
 class CliAndHygieneTests(unittest.TestCase):
     def test_cli_doctor_selftest_and_run_text_and_wav(self) -> None:

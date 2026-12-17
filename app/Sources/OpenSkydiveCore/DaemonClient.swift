@@ -499,6 +499,12 @@ public final class DaemonClient: Sendable {
     public func planTurn(
         utterance: String,
         config: AppConfig,
+        targetSandbox: Bool = false,
+        frontmostAppName: String? = nil,
+        frontmostBundleID: String? = nil,
+        elements: [GroundableElement] = [],
+        environmentOverride: [String: String]? = nil,
+        allowExternalDaemonInTests: Bool = false,
         onStreamedCommand: @Sendable (ActionCommand) -> Void = { _ in }
     ) -> DaemonTurnResult {
         lock.withLock { $0.activeTurnCancelled = false }
@@ -537,17 +543,23 @@ public final class DaemonClient: Sendable {
             )
         }
 
-        let sanitizedEnv = Self.sanitizedEnvironment()
+        let baseEnv = environmentOverride ?? ProcessInfo.processInfo.environment
+        let sanitizedEnv = Self.sanitizedEnvironment(from: baseEnv)
         let paidPresent = Self.hasPaidAPIKeys(in: sanitizedEnv)
 
-        // 2. If running live (not fixture/self-test) and daemon binary exists, query `openskydive serve --stdio`
-        if !ProcessInfo.isFixtureOrSelfTestMode,
+        // 2. If running live (not targetSandbox and not fixture/self-test unless overridden in unit tests)
+        // and daemon binary exists, query `openskydive serve --stdio`
+        if !targetSandbox,
+           (!ProcessInfo.isFixtureOrSelfTestMode || allowExternalDaemonInTests),
            let daemonURL = Self.resolveDaemonExecutableURL(environment: sanitizedEnv),
            let daemonCommands = runExternalDaemonTurn(
                daemonURL: daemonURL,
                utterance: utterance,
                config: config,
                environment: sanitizedEnv,
+               frontmostAppName: frontmostAppName,
+               frontmostBundleID: frontmostBundleID,
+               elements: elements,
                onStreamedCommand: onStreamedCommand
            ) {
             if let first = daemonCommands.first {
@@ -690,12 +702,19 @@ public final class DaemonClient: Sendable {
         utterance: String,
         config: AppConfig,
         environment: [String: String],
+        frontmostAppName: String?,
+        frontmostBundleID: String?,
+        elements: [GroundableElement],
         onStreamedCommand: @Sendable (ActionCommand) -> Void
     ) -> [ActionCommand]? {
         let proc = Process()
         proc.executableURL = daemonURL
         proc.arguments = ["serve", "--stdio"]
-        proc.environment = environment
+        var childEnv = environment
+        if childEnv["OPENSKYDIVE_USE_MOCKS"] != "1" && childEnv["OPENSKYDIVE_LIVE"] == nil {
+            childEnv["OPENSKYDIVE_LIVE"] = "1"
+        }
+        proc.environment = childEnv
 
         let scratchDir = URL(fileURLWithPath: "/tmp/openskydive-workdir", isDirectory: true)
         try? FileManager.default.createDirectory(at: scratchDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -727,17 +746,43 @@ public final class DaemonClient: Sendable {
             }
         }
 
+        var params: [String: Any] = [
+            "utterance": utterance,
+            "mode": config.mode.rawValue,
+            "primary_lane": config.primaryLane,
+            "arbiter_lane": config.arbiterLane,
+            "synergy_mode": config.synergyMode
+        ]
+        if let frontmostAppName, !frontmostAppName.isEmpty {
+            params["frontmost_app"] = frontmostAppName
+        }
+        if let frontmostBundleID, !frontmostBundleID.isEmpty {
+            params["frontmost_bundle_id"] = frontmostBundleID
+        }
+        if !elements.isEmpty {
+            params["elements"] = elements.map { el -> [String: Any] in
+                [
+                    "id": el.id,
+                    "role": el.role,
+                    "label": el.label ?? "",
+                    "frame": [
+                        Double(el.frame.origin.x),
+                        Double(el.frame.origin.y),
+                        Double(el.frame.size.width),
+                        Double(el.frame.size.height)
+                    ],
+                    "enabled": el.isEnabled,
+                    "has_ax": el.hasAX,
+                    "z": el.zIndex,
+                    "blocker": el.isBlocker
+                ]
+            }
+        }
         let requestPayload: [String: Any] = [
             "jsonrpc": "2.0",
             "id": 1,
             "method": "turn/plan",
-            "params": [
-                "utterance": utterance,
-                "mode": config.mode.rawValue,
-                "primary_lane": config.primaryLane,
-                "arbiter_lane": config.arbiterLane,
-                "synergy_mode": config.synergyMode
-            ]
+            "params": params
         ]
 
         guard let reqData = try? JSONSerialization.data(withJSONObject: requestPayload) else {

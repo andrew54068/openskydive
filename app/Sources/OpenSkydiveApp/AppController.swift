@@ -229,6 +229,7 @@ public final class AppController: ObservableObject {
         let privacy = PrivacyFilter(additionalExcludedBundleIDs: config.privacyExcludedBundles)
 
         // Stage 1: Observation
+        var frontmostAppName = "FixtureWorkspace"
         var frontmostBundleID = fixtureWorkspace.snapshot.activeBundleID
         var liveElements: [GroundableElement] = fixtureWorkspace.groundableElements
         if !targetSandbox && !ProcessInfo.isFixtureOrSelfTestMode && config.mode != .dryRun {
@@ -239,6 +240,9 @@ public final class AppController: ObservableObject {
                 }
             } else if let frontApp = NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
                 frontmostBundleID = frontApp
+            }
+            if let localizedName = NSWorkspace.shared.frontmostApplication?.localizedName, !localizedName.isEmpty {
+                frontmostAppName = localizedName
             }
         }
         clocks.markObservationDone()
@@ -260,7 +264,14 @@ public final class AppController: ObservableObject {
 
         // Stage 2 & 3: Transport + Inference TTFA
         clocks.markTransportDone()
-        let planResult = daemonClient.planTurn(utterance: trimmed, config: config)
+        let planResult = daemonClient.planTurn(
+            utterance: trimmed,
+            config: config,
+            targetSandbox: targetSandbox,
+            frontmostAppName: frontmostAppName,
+            frontmostBundleID: frontmostBundleID,
+            elements: liveElements
+        )
         clocks.markInferenceTTFADone()
 
         // Stage 4: Dispatch
@@ -436,11 +447,12 @@ public final class AppController: ObservableObject {
         safetyIntercepted: inout Bool,
         hitTarget: inout Bool
     ) {
+        let matched = resolveMatchedLiveElement(command, elements: elements)
         let targetCtx = SafetyTargetContext(
             appName: NSWorkspace.shared.frontmostApplication?.localizedName ?? "Desktop",
             bundleID: frontmostBundleID,
-            role: "AXWindow",
-            title: ""
+            role: matched?.role ?? "AXWindow",
+            title: matched?.label ?? ""
         )
         let safety = privacy.evaluateAction(
             utterance: utterance,
@@ -522,6 +534,36 @@ public final class AppController: ObservableObject {
                 hitTarget = hitTarget && ok
                 statusMessage = ok ? "[Drive] \(core.canonicalString)" : "Drive command interrupted or unavailable"
             }
+        }
+    }
+
+    private func resolveMatchedLiveElement(
+        _ command: ActionCommand,
+        elements: [GroundableElement]
+    ) -> GroundableElement? {
+        let target: ActionTarget
+        switch command.innerCommand {
+        case .point(let t, _), .highlight(let t, _), .click(let t, _):
+            target = t
+        case .scroll(_, _, let t?):
+            target = t
+        default:
+            return nil
+        }
+
+        switch target {
+        case .elementID(let id):
+            return elements.first(where: { $0.id == id })
+        case .point(let x, let y):
+            let cgFrames = Dictionary(uniqueKeysWithValues: elements.map { ($0.id, $0.frame) })
+            return RetinaGrounding.hitTestTopmost(point: CGPoint(x: x, y: y), elements: elements, cgFrames: cgFrames)
+        case .rect(let x, let y, let w, let h):
+            let cgFrames = Dictionary(uniqueKeysWithValues: elements.map { ($0.id, $0.frame) })
+            return RetinaGrounding.hitTestTopmost(
+                point: CGPoint(x: x + w / 2.0, y: y + h / 2.0),
+                elements: elements,
+                cgFrames: cgFrames
+            )
         }
     }
 
