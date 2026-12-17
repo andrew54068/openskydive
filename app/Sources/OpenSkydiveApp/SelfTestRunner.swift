@@ -297,7 +297,9 @@ public enum SelfTestRunner {
             "GEMINI_API_KEY": "gem-test",
             "OPENROUTER_API_KEY": "or-test",
             "AI_GATEWAY_API_KEY": "gw-test",
-            "CODEX_API_KEY": "cx-test"
+            "CODEX_API_KEY": "cx-test",
+            "ANTHROPIC_AUTH_TOKEN": "at-test",
+            "GOOGLE_API_KEY": "gk-test"
         ]
         let cleanedEnv = DaemonClient.sanitizedEnvironment(from: dirtyEnv)
         check("paid_api_keys_stripped", !DaemonClient.hasPaidAPIKeys(in: cleanedEnv))

@@ -581,10 +581,16 @@ final class OpenSkydiveCoreTests: XCTestCase {
             "OPENROUTER_API_KEY": "or-4",
             "AI_GATEWAY_API_KEY": "gw-5",
             "CODEX_API_KEY": "cx-6",
-            "DEEPSEEK_API_KEY": "ds-7"
+            "DEEPSEEK_API_KEY": "ds-7",
+            "ANTHROPIC_AUTH_TOKEN": "at-8",
+            "GOOGLE_API_KEY": "gk-9"
         ]
+        XCTAssertTrue(DaemonClient.hasPaidAPIKeys(in: ["ANTHROPIC_AUTH_TOKEN": "at-8"]))
+        XCTAssertTrue(DaemonClient.hasPaidAPIKeys(in: ["GOOGLE_API_KEY": "gk-9"]))
         let sanitized = DaemonClient.sanitizedEnvironment(from: pollutedEnv)
         XCTAssertFalse(DaemonClient.hasPaidAPIKeys(in: sanitized))
+        XCTAssertNil(sanitized["ANTHROPIC_AUTH_TOKEN"])
+        XCTAssertNil(sanitized["GOOGLE_API_KEY"])
         XCTAssertEqual(sanitized["HOME"], "/Users/test")
     }
 

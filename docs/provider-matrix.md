@@ -38,7 +38,7 @@ https://github.com/saadkamal/opensky
 ## 2. Subscription IPC Provider Matrix (`$0.00` Extra API Spend)
 
 All subscription workers run with paid API key environment variables unconditionally stripped before `execve`:
-`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `CODEX_API_KEY`, `DEEPSEEK_API_KEY`.
+`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `CODEX_API_KEY`, `DEEPSEEK_API_KEY`.
 
 | Provider Lane | Official Binary & Warm IPC Transport | Multimodal Image / Audio Framing | Built-in Tool & MCP Disablement (Fail-Closed) | Streaming Output Events | Quota Source & Auth Boundary |
 |---|---|---|---|---|---|

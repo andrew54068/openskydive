@@ -5,7 +5,9 @@ public enum RuntimeEnvironment {
     public static let strippedPaidAPIEnvKeys: [String] = [
         "OPENAI_API_KEY",
         "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
         "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
         "OPENROUTER_API_KEY",
         "AI_GATEWAY_API_KEY",
         "CODEX_API_KEY",
